@@ -25,6 +25,16 @@ enum {
 
   /* TODO: Add more token types */
 
+
+  TK_ADD,           // +
+  TK_SUB,           // -
+  TK_MUL,           // *
+  TK_DIV,           // /
+  TK_LPAREN,        // (
+  TK_RPAREN,        // )
+  TK_NUM,           // 十进制数字
+
+
 };
 
 static struct rule {
@@ -39,6 +49,13 @@ static struct rule {
   {" +", TK_NOTYPE},    // spaces
   {"\\+", '+'},         // plus
   {"==", TK_EQ},        // equal
+
+  {"[0-9]+", TK_NUM}, // 十进制数        以此类推： 然后我需要把这些放在enum中以此来匹配token
+  {"\\-", '-'},            
+  {"\\*", '*'},            
+  {"\\/", '/'},            
+  {"\\(", '('},            
+  {"\\)", ')'},   
 };
 
 #define NR_REGEX ARRLEN(rules)
@@ -64,10 +81,10 @@ void init_regex() {
 
 typedef struct token {
   int type;
-  char str[32];
+  char str[32];   // 可能会导致溢出尝试用assert断言 其中还要标志头文件，有bug
 } Token;
 
-static Token tokens[32] __attribute__((used)) = {};
+static Token tokens[32] __attribute__((used)) = {};  
 static int nr_token __attribute__((used))  = 0;
 
 static bool make_token(char *e) {
@@ -95,6 +112,24 @@ static bool make_token(char *e) {
          */
 
         switch (rules[i].token_type) {
+          case TK_NOTYPE:  // 空格直接跳过
+            break;
+          case TK_EQ:      // 处理等于运算符
+          case '+':        // 处理加号
+          case '-':
+          case '*':
+          case '%':
+          case '(':
+          case ')':
+      
+          case TK_NUM:    //这里有疑问点，怀疑存在bug
+               strncpy(tokens[nr_token].str, substr_start, substr_len);
+               tokens[nr_token].str[substr_len] = '\0';
+               tokens[nr_token].type = TK_NUM;
+               nr_token++;
+               break; 
+ 
+
           default: TODO();
         }
 

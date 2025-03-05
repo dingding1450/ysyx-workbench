@@ -12,12 +12,15 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
+#include "memory/vaddr.h"
+
 
 #include <isa.h>
 #include <cpu/cpu.h>
 #include <readline/readline.h>
 #include <readline/history.h>
 #include "sdb.h"
+#include "utils.h"
 
 static int is_batch_mode = false;
 
@@ -49,8 +52,56 @@ static int cmd_c(char *args) {
 
 
 static int cmd_q(char *args) {
+  nemu_state.state = NEMU_QUIT;//xugaideweizhi
   return -1;
 }
+
+static int cmd_si(char *args) {
+int step = 1;
+if (args != NULL)
+{
+    sscanf(args,"%d",&step);
+    cpu_exec(step);
+}
+else{
+    cpu_exec(1);
+    }
+
+	
+	return 0;
+}
+
+static int cmd_info(char *args) {
+  if (args == NULL) {
+    printf("Error: Missing argument. Usage: info [r]\n");
+    return -1;
+  }
+  if (strcmp(args, "r") == 0) {
+    isa_reg_display();  
+    return 0;
+  }
+  printf("Invalid argument: %s. Supported: 'r'\n", args);
+  return -1;
+}
+
+static int cmd_x(char *args) {
+  int count;
+  vaddr_t addr;
+  if (sscanf(args, "%d %x", &count, &addr) != 2) {
+    printf("Usage: x N EXPR\n");
+    return 0;
+  }
+  for (int i = 0; i < count; i++) {
+    uint32_t val = vaddr_read(addr + i*4, 4);  //////////////////////////这个varrd_red的没有引用，需要去读取.h文件，不是这个问题，难绷，草
+    printf("0x%08x: 0x%08x\n", addr + i*4, val);
+  }
+   return 0;
+}
+
+
+
+
+
 
 static int cmd_help(char *args);
 
@@ -62,9 +113,10 @@ static struct {
   { "help", "Display information about all supported commands", cmd_help },
   { "c", "Continue the execution of the program", cmd_c },
   { "q", "Exit NEMU", cmd_q },
-
+  { "si", "Step through N instructions and pause execution. Defaults to 1 if N is omitted", cmd_si},
   /* TODO: Add more commands */
-
+  { "info", " Processor Registers and Watchpoints List ", cmd_info },
+  { "x", "Evaluate the expression EXPR to determine the starting memory address, then output N consecutive 4-byte blocks in hexadecimal format",cmd_x},
 };
 
 #define NR_CMD ARRLEN(cmd_table)
