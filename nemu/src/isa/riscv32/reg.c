@@ -12,6 +12,8 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
+#include <string.h>
+
 
 #include <isa.h>
 #include "local-include/reg.h"
@@ -41,5 +43,24 @@ void isa_reg_display() {
 
 
 word_t isa_reg_str2val(const char *s, bool *success) {
-  return 0;
+	  *success = true;
+	bool sign = false;
+	 int i = 0;
+	 for (i=0; i <= 32; i++){
+	  if(strcmp(regs[i], s+1)==0)
+	   {  sign = true;
+           break;
+	   }
+	 }
+	   if (!sign) { // 未找到匹配的寄存器名
+    *success = false;
+    printf("The register is not exist\n");
+    return 0;
+}   
+    else { // 找到匹配项
+    return cpu.gpr[i]; // 返回对应寄存器的值
+
+  
+}
+	
 }

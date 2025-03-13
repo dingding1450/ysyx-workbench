@@ -12,13 +12,30 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
+// 在 expr.c 文件顶部（或头文件）添加
+#ifndef SDB_H
+#define SDB_H
 
+#include <stdbool.h>  // 添加此行
+#include <stdint.h>
+
+typedef unsigned int word_t;
+word_t eval(int p, int q, bool *success);
+
+#endif
+
+
+
+
+
+#include <string.h>
 #include <isa.h>
 
 /* We use the POSIX regex functions to process regular expressions.
  * Type 'man regex' for more information about POSIX regex functions.
  */
 #include <regex.h>
+#include <stdbool.h>
 
 enum {
   TK_NOTYPE = 256, TK_EQ,
@@ -34,7 +51,14 @@ enum {
   TK_RPAREN,        // )
   TK_NUM,           // 十进制数字
 
-
+  TK_GT,  //>
+  TK_LT, //<
+  TK_GE ,//>=
+  TK_LE,  // <=
+  TK_NEQ, //!=
+  TK_AND,           // &&             这几个主要为token的类型
+  TK_OR,            // ||
+  TK_REG,
 };
 
 static struct rule {
@@ -55,7 +79,16 @@ static struct rule {
   {"\\*", '*'},            
   {"\\/", '/'},            
   {"\\(", '('},            
-  {"\\)", ')'},   
+  {"\\)", ')'}, 
+
+  {"\\!=",TK_NEQ },
+  {"\\>",TK_EQ },
+  {"\\<",TK_GT},
+  {"\\>=",TK_GE },
+  {"\\<=",TK_LE },
+  {"\\&&",TK_AND },
+  {"\\|\\|",TK_OR }, 
+  {"\\$[a-zA-Z]+", TK_REG},   // 寄存器 
 };
 
 #define NR_REGEX ARRLEN(rules)
@@ -118,17 +151,25 @@ static bool make_token(char *e) {
           case '+':        // 处理加号
           case '-':
           case '*':
-          case '%':
+          case '/':
+          
           case '(':
           case ')':
-      
+          tokens[nr_token].type = rules[i].token_type;
+               nr_token++;
+               break;
           case TK_NUM:    //这里有疑问点，怀疑存在bug
                strncpy(tokens[nr_token].str, substr_start, substr_len);
                tokens[nr_token].str[substr_len] = '\0';
                tokens[nr_token].type = TK_NUM;
                nr_token++;
                break; 
- 
+           case TK_REG:
+               strncpy(tokens[nr_token].str, substr_start + 1, substr_len - 1);
+               tokens[nr_token].str[substr_len - 1] = '\0';
+               tokens[nr_token].type = TK_REG;
+               nr_token++;
+               break;
 
           default: TODO();
         }
@@ -154,7 +195,127 @@ word_t expr(char *e, bool *success) {
   }
 
   /* TODO: Insert codes to evaluate the expression. */
-  TODO();
+    return eval(0, nr_token - 1, success);
 
-  return 0;
+  
 }
+   bool check_parentheses(int p, int q) {
+    if (tokens[p].type != '(' || tokens[q].type != ')') return false;
+    int layer = 0;
+    for (int i = p; i <= q; i++) {
+        if (tokens[i].type == '(') layer++;
+        else if (tokens[i].type == ')') {
+            layer--;
+            if (layer == 0 && i != q) return 0;
+        }
+    }
+    return (layer == 0);
+}
+    int get_priority(int type) {
+  switch (type) {
+    case '+': case '-': return 1;  
+    case '*': case '/': return 2;
+    default: return -1;  
+  }
+}
+
+
+    // 查找主运算符（按优先级）
+int find_main_op(int p, int q) {
+  int layer = 0, op_pos = -1;
+  int priority = INT32_MAX;
+
+  for (int i = q; i >= p; i--) {
+    if (tokens[i].type == '(') layer++;
+    else if (tokens[i].type == ')') layer--;
+    else if (layer == 0) {
+      int curr_pri = get_priority(tokens[i].type);
+      if (curr_pri <= priority && curr_pri != -1) { // 优先级越di，越晚处理
+        priority = curr_pri;
+        op_pos = i;
+      }
+    }
+  }
+  return op_pos;
+}
+
+
+    
+
+ word_t eval(int p, int q, bool *success) {
+  *success = true;
+
+  if (p > q) {
+    *success = false;
+    return 0;
+  } else if (p == q) {
+    if (tokens[p].type != TK_NUM) {
+      *success = false;
+      return 0;
+    }
+    // 解析十六进制/十进制
+    if (strncmp(tokens[p].str, "0x", 2) == 0 || strncmp(tokens[p].str, "0X", 2) == 0) {
+      return strtol(tokens[p].str, NULL, 16);
+    } else {
+      return strtol(tokens[p].str, NULL, 10);
+    }
+
+    if (tokens[p].type == TK_REG) {  // 新增：处理寄存器
+      bool reg_success = false;
+      word_t reg_value = isa_reg_str2val(tokens[p].str, &reg_success);
+      if (!reg_success) {
+        *success = false;
+        return 0;
+      }
+      return reg_value;
+    } else {  // 无效 token 类型
+      *success = false;
+      return 0;
+    }
+ 
+  }  
+    
+   else if (check_parentheses(p, q)) {
+    return eval(p + 1, q - 1, success);
+  } else {
+    int op_pos = find_main_op(p, q); // 需实现主运算符查找函数
+    if (op_pos < 0) {
+      *success = false; 
+      return 0;
+    }
+
+    word_t val1 = eval(p, op_pos - 1, success);
+    if (!*success) return 0;
+
+    word_t val2 = eval(op_pos + 1, q, success);
+    if (!*success) return 0;
+
+ switch (tokens[op_pos].type) {
+      case '+': return val1 + val2;
+      case '-': return val1 - val2;
+      case '*': return val1 * val2;
+      case '/': 
+           if(val2 == 0) {
+              *success = false;
+}
+           else {
+             return val1 / val2;
+	   }
+      case TK_EQ: return val1 == val2;
+      case TK_NEQ: return val1 != val2;
+      case TK_GT:  return val1 > val2;
+      case TK_LT:  return val1 < val2;
+      case TK_GE:  return val1 >= val2;
+      case TK_LE:  return val1 <= val2;
+      case TK_AND: return val1 && val2;
+      case TK_OR:  return val1 || val2;
+
+      default: 
+        *success = false;
+        return 0;
+    }
+  }
+    
+}
+
+   

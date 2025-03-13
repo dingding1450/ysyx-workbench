@@ -98,6 +98,20 @@ static int cmd_x(char *args) {
    return 0;
 }
 
+static int cmd_p(char *args) {
+bool success = false;
+word_t val=expr(args , &success);
+if(success){
+printf("%u\n", val);
+}
+else
+     printf("error\n");
+return 0;
+}
+
+
+
+
 
 
 
@@ -117,6 +131,7 @@ static struct {
   /* TODO: Add more commands */
   { "info", " Processor Registers and Watchpoints List ", cmd_info },
   { "x", "Evaluate the expression EXPR to determine the starting memory address, then output N consecutive 4-byte blocks in hexadecimal format",cmd_x},
+  {"p" , " “Evaluate the value of expression EXPR", cmd_p},
 };
 
 #define NR_CMD ARRLEN(cmd_table)
