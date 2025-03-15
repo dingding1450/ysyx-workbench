@@ -12,7 +12,7 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
-
+#include <string.h>
 #include "sdb.h"
 
 #define NR_WP 32
@@ -20,7 +20,8 @@
 typedef struct watchpoint {
   int NO;
   struct watchpoint *next;
-
+  char  expr[64];
+  word_t last_val;
   /* TODO: Add more members if necessary */
 
 } WP;
@@ -41,3 +42,71 @@ void init_wp_pool() {
 
 /* TODO: Implement the functionality of watchpoint */
 
+int new_wp(char *expression){
+  if (free_ == NULL){
+    printf("this is a NULL\n");
+    return -1;
+  
+  }
+  
+   WP *wp = free_;
+   free_ = free_ -> next;
+   wp -> next = head;
+   head = wp;
+   strncpy(wp->expr,  expression, sizeof(wp->expr) - 1); 
+   wp->expr[sizeof(wp->expr) - 1] = '\0';
+    bool success;
+    wp -> last_val = expr(wp->expr,&success);
+  
+   if(!success){
+    printf("this is a error of success\n");
+     head = head -> next;
+     wp->next = free_; 
+     free_ = wp;
+    return -1;
+   }
+ 
+ return wp -> NO;
+    
+}
+
+  int delet_wp(int NO){
+     WP *prev = NULL;
+     WP *curr = head;
+    while (curr) {
+    if (curr->NO == NO) {
+      // 从head链表移除
+      if (prev) prev->next = curr->next;
+      else head = curr->next;
+      
+      // 插入到free链表
+      curr->next = free_;
+      free_ = curr;
+      return 0;
+    }
+    prev = curr;
+    curr = curr->next;
+  }
+    return -1;
+  }
+
+void list_wp(){
+  for(WP *wp=head; wp!=NULL; wp = wp ->next)
+   printf("%d\t%s\t0x%08x\n", wp->NO, wp->expr, wp->last_val);
+}
+
+
+bool check_watchpoints() {
+  bool triggered = false;
+  for (WP *wp = head; wp != NULL; wp = wp->next) {
+    bool success;
+    word_t new_val = expr(wp->expr, &success);
+    if (success && new_val != wp->last_val) {
+      printf("Watchpoint %d (%s) changed: 0x%08x -> 0x%08x\n",
+             wp->NO, wp->expr, wp->last_val, new_val);
+      wp->last_val = new_val;
+      triggered = true;
+    }
+  }
+  return triggered;
+}
