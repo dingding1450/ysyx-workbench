@@ -13,7 +13,7 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 #include "memory/vaddr.h"
-
+#include "watchpoint.h"
 
 #include <isa.h>
 #include <cpu/cpu.h>
@@ -71,19 +71,20 @@ else{
 	return 0;
 }
 
-static int cmd_info(char *args) {
-  if (args == NULL) {
-    printf("Error: Missing argument. Usage: info [r]\n");
-    return -1;
-  }
-  if (strcmp(args, "r") == 0) {
-    isa_reg_display();  
-    return 0;
-  }
-  printf("Invalid argument: %s. Supported: 'r'\n", args);
-  return -1;
-}
 
+  
+
+  
+static int cmd_info(char *args) {
+  if (strcmp(args, "r") == 0) {
+    isa_reg_display(); 
+  } else if (strcmp(args, "w") == 0) {
+    list_wp(); 
+  } else {
+    printf("Unknown subcommand '%s'\n", args);
+  }
+  return 0;
+}
 static int cmd_x(char *args) {
   int count;
   vaddr_t addr;
@@ -110,7 +111,17 @@ return 0;
 }
 
 
-
+static int cmd_w(char *args){
+  if (args == NULL){
+    printf("args == NULL\n");
+    return -1;
+  }
+  int wp_NO = new_wp(args);
+  if (wp_NO != -1){
+    printf("WP %d:%s\n",wp_NO,args);
+  }
+  return 0;
+}
 
 
 
@@ -129,9 +140,10 @@ static struct {
   { "q", "Exit NEMU", cmd_q },
   { "si", "Step through N instructions and pause execution. Defaults to 1 if N is omitted", cmd_si},
   /* TODO: Add more commands */
-  { "info", " Processor Registers and Watchpoints List ", cmd_info },
+  { "info", " Processor Registers and Watchpoints List[r/w] ", cmd_info },
   { "x", "Evaluate the expression EXPR to determine the starting memory address, then output N consecutive 4-byte blocks in hexadecimal format",cmd_x},
-  {"p" , " “Evaluate the value of expression EXPR", cmd_p},
+  {"p" , " Evaluate the value of expression EXPR", cmd_p},
+  {"w"," printf watchpoint",cmd_w},
 };
 
 #define NR_CMD ARRLEN(cmd_table)
