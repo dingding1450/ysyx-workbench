@@ -78,7 +78,10 @@ int new_wp(char *expression){
       // 从head链表移除
       if (prev) prev->next = curr->next;
       else head = curr->next;
-      
+      //重置监视点,更新一下状态
+      memset(curr->expr, 0, sizeof(curr->expr));
+      curr->last_val = 0;
+
       // 插入到free链表
       curr->next = free_;
       free_ = curr;

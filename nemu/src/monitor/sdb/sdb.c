@@ -124,7 +124,21 @@ static int cmd_w(char *args){
 }
 
 
-
+static int cmd_d(char *args){
+  int wp_NO = 0;
+  if (sscanf(args,"%d", &wp_NO) != 1){
+    printf("d  N\n");
+  
+  }
+ 
+  if(delet_wp(wp_NO)){
+    printf("WP %d\n",wp_NO);
+    
+  }else {
+     printf("invilable WP\n");  
+  }
+  return 0;
+}
 
 
 
@@ -143,7 +157,8 @@ static struct {
   { "info", " Processor Registers and Watchpoints List[r/w] ", cmd_info },
   { "x", "Evaluate the expression EXPR to determine the starting memory address, then output N consecutive 4-byte blocks in hexadecimal format",cmd_x},
   {"p" , " Evaluate the value of expression EXPR", cmd_p},
-  {"w"," printf watchpoint",cmd_w},
+  {"w", " printf watchpoint ",cmd_w},
+  {"d", " Delete the watchpoint with the serial number N ",cmd_d},
 };
 
 #define NR_CMD ARRLEN(cmd_table)
