@@ -31,8 +31,44 @@ static char *code_format =
 "  return 0; "
 "}";
 
+
+void gen_num(){
+  int i = rand();
+  printf("%d\n" ,i);
+}
+void gen(){
+
+}
+void gen_rand_op(){
+  const char *ops[] = {"+", "-", "*", "/", "%", "==", "!=", ">", "<", ">=", "<=", "&&", "||"};
+  int op_idx = rand() % (sizeof(ops)/sizeof(ops[0]));
+  const char *op = ops[op_idx];
+  
+  // 随机添加空格
+  if (rand() % 2) gen(" ");
+  gen(op);
+  if (rand() % 2) gen(" ");
+}
+
+
 static void gen_rand_expr() {
   buf[0] = '\0';
+  int choose = rand() %3;
+  switch (choose) {
+    case 0: 
+          gen_num();
+          break;
+    case 1: 
+          gen('(');
+          gen_rand_expr();
+           gen(')');
+          break;
+    default:
+          gen_rand_expr();
+          gen_rand_op(); 
+          gen_rand_expr(); 
+          break;
+  }
 }
 
 int main(int argc, char *argv[]) {
