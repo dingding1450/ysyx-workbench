@@ -31,30 +31,52 @@ static char *code_format =
 "  return 0; "
 "}";
 
-
-void gen_num(){
-  int i = rand();
-  printf("%d\n" ,i);
+ static int index_buf = 0;
+int choose(int n)
+{
+	return rand() % n;
 }
-void gen(){
 
+static void gen_num(){
+  int num = rand() % 100;
+	//if(num == 0) num += 1;
+	int len = 0, tmp = num;
+	while(tmp)
+	{
+		tmp /= 10;
+		len++;
+	}
+
+	int x;
+
+	if(len <= 1) x = 1;
+	else x = (len - 1) * 10;
+
+	while(num)
+	{
+		char c = num / x + '0';
+		buf[index_buf++] = c;
+		num %= x;
+		x /= 10;
+	}
 }
-void gen_rand_op(){
-  const char *ops[] = {"+", "-", "*", "/", "%", "==", "!=", ">", "<", ">=", "<=", "&&", "||"};
-  int op_idx = rand() % (sizeof(ops)/sizeof(ops[0]));
-  const char *op = ops[op_idx];
-  
-  // 随机添加空格
-  if (rand() % 2) gen(" ");
-  gen(op);
-  if (rand() % 2) gen(" ");
+
+static void gen(char c){
+  buf[index_buf++] = c;
+}
+static void gen_rand_op(){
+  char op[4] = {'+', '-', '*', '/'};
+	int pos = rand() % 4;
+	buf[index_buf++] = op[pos];
 }
 
 
 static void gen_rand_expr() {
-  buf[0] = '\0';
-  int choose = rand() %3;
-  switch (choose) {
+  //buf[0] = '\0';
+  if(index_buf > 65536)
+		printf("oversize\n");
+ 
+  switch (choose(3)) {
     case 0: 
           gen_num();
           break;
@@ -80,6 +102,7 @@ int main(int argc, char *argv[]) {
   }
   int i;
   for (i = 0; i < loop; i ++) {
+    int index_buf = 0;
     gen_rand_expr();
 
     sprintf(code_buf, code_format, buf);
