@@ -21,6 +21,7 @@
 #include <string.h>
 
 // this should be enough
+//全局缓冲区，用于存储生成的代码
 static char buf[65536] = {};
 static char code_buf[65536 + 128] = {}; // a little larger than `buf`
 static char *code_format =
@@ -31,15 +32,17 @@ static char *code_format =
 "  return 0; "
 "}";
 
- static int index_buf = 0;
+ static int index_buf = 0; //全局变量的定义
+ //随机生成辅助函数
 int choose(int n)
 {
 	return rand() % n;
 }
 
+//生成随机的数字并转化为字符得形式，目的就是把我的生成的数字可以存储到buf中
 static void gen_num(){
   int num = rand() % 100;
-	//if(num == 0) num += 1;
+	//计算数字的位数
 	int len = 0, tmp = num;
 	while(tmp)
 	{
@@ -47,30 +50,33 @@ static void gen_num(){
 		len++;
 	}
 
-	int x;
+	int x;//计算出位置之后，把这个逐个位置分解数字
 
-	if(len <= 1) x = 1;
-	else x = (len - 1) * 10;
+	if(len <= 1) x = 1;  //一位数时除1
+	else x = (len - 1) * 10; 
 
+  //把逐位转化为字符
 	while(num)
 	{
-		char c = num / x + '0';
-		buf[index_buf++] = c;
-		num %= x;
-		x /= 10;
+		char c = num / x + '0';    //获取当前位的字符
+		buf[index_buf++] = c;   //写入缓存区
+		num %= x;               //去掉已处理的高位
+		x /= 10;        //在进行下一位的处理
 	}
 }
 
 static void gen(char c){
-  buf[index_buf++] = c;
+  buf[index_buf++] = c; //追加字符到缓冲区
 }
+
+//生成随机的运算符
 static void gen_rand_op(){
-  char op[4] = {'+', '-', '*', '/'};
+  char op[4] = {'+', '-', '*', '/'};//来一个数组，存储4中符号
 	int pos = rand() % 4;
-	buf[index_buf++] = op[pos];
+	buf[index_buf++] = op[pos];  //再把它写入进去缓冲区
 }
 
-
+//随机生成表达式
 static void gen_rand_expr() {
   //buf[0] = '\0';
   if(index_buf > 65536)
@@ -86,7 +92,7 @@ static void gen_rand_expr() {
            gen(')');
           break;
     default:
-          gen_rand_expr();
+          gen_rand_expr();//生成复合表达式显示左边然后运算符，在是右边
           gen_rand_op(); 
           gen_rand_expr(); 
           break;
@@ -102,7 +108,7 @@ int main(int argc, char *argv[]) {
   }
   int i;
   for (i = 0; i < loop; i ++) {
-    int index_buf = 0;
+    int index_buf = 0;//我设置一个这样让每次的循环重置缓冲区
     gen_rand_expr();
 
     sprintf(code_buf, code_format, buf);
