@@ -23,9 +23,9 @@
 #include "utils.h"
 
 static int is_batch_mode = false;
-//初始化正则表达式
+
 void init_regex();
-//初始化监视点池
+
 void init_wp_pool();
 
 /* We use the `readline' library to provide more flexibility to read from stdin. */
@@ -48,28 +48,28 @@ static char* rl_gets() {
   return line_read;
 }
 
-//代表继续执行程序
+
 static int cmd_c(char *args) {
   cpu_exec(-1);
   return 0;
 }
 
-//这里在采用gdb调试之后，发现这里出了问题添加来进行退出
+
 static int cmd_q(char *args) {
   nemu_state.state = NEMU_QUIT;//
   return -1;
 }
 
-//实现si的单步执行指令
+
 static int cmd_si(char *args) {
-int step = 1;//设置执行时为1步
-if (args != NULL)   //通过此来判断执行的步数
+int step = 1;
+if (args != NULL)   
 {
     sscanf(args,"%d",&step);
     cpu_exec(step);
 }
 else{
-    cpu_exec(1);//没有参数时执行一步
+    cpu_exec(1);
     }
 
 	
@@ -78,21 +78,21 @@ else{
 
 
   
-//实现打印寄存器的状态和监视点的信息
+
   
 static int cmd_info(char *args) {
-  //采用函数strcmp来匹配r与w来进行info
+  
   if (strcmp(args, "r") == 0) {
-    isa_reg_display(); //打印寄存器的状态
+    isa_reg_display(); 
   } else if (strcmp(args, "w") == 0) {
-    list_wp(); //打印监视点的信息
+    list_wp(); 
   } else {
     printf("Unknown subcommand '%s'\n", args);
   }
   return 0;
 }
 
-//扫描查看内存
+
 static int cmd_x(char *args) {
   int count;
   vaddr_t addr;
@@ -101,13 +101,13 @@ static int cmd_x(char *args) {
     return 0;
   }
   for (int i = 0; i < count; i++) {
-    uint32_t val = vaddr_read(addr + i*4, 4);  //////////////////////////这个varrd_red的没有引用，需要去读取.h文件，不是这个问题，难绷，草
+    uint32_t val = vaddr_read(addr + i*4, 4);  //这个varrd_red的没有引用，需要去读取.h文件，不是这个问题，难绷，草
     printf("0x%08x: 0x%08x\n", addr + i*4, val);
   }
    return 0;
 }
 
-//实现表达式求值命令
+
 static int cmd_p(char *args) {
 bool success = false;
 word_t val=expr(args , &success);
@@ -119,12 +119,13 @@ else
 return 0;
 }
 
-//实现创建监视点的命令
+
 static int cmd_w(char *args){
   if (args == NULL){
     printf("args == NULL\n");
     return -1;
   }
+  
   int wp_NO = new_wp(args);
   if (wp_NO != -1){
     printf("WP %d:%s\n",wp_NO,args);
@@ -132,15 +133,15 @@ static int cmd_w(char *args){
   return 0;
 }
 
-//实现删除监视点
+
 static int cmd_d(char *args){
-  int wp_NO = 0;  //先确定观察点的编号
+  int wp_NO = 0;  
   if (sscanf(args,"%d", &wp_NO) != 1){
     printf("d  N\n");
   
   }
 
- //执行删除的操作
+ 
 
   if(delet_wp(wp_NO)){
     printf("WP %d\n",wp_NO);
