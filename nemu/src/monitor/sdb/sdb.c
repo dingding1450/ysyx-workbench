@@ -112,7 +112,7 @@ static int cmd_p(char *args) {
 bool success = false;
 word_t val=expr(args , &success);
 if(success){
-printf("%u\n", val);
+printf("%d\n", val);
 }
 else
      printf("error\n");

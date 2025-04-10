@@ -14,6 +14,7 @@
 ***************************************************************************************/
 #include <string.h>
 #include "sdb.h"
+#include "utils.h"
 
 #define NR_WP 32  
 
@@ -65,7 +66,7 @@ int new_wp(char *expression){
     bool success;     
     //计算表达式的值，以为我要想监视表达式，那我首先判断一下我的结果是否正确
     wp -> last_val = expr(wp->expr,&success);
-  
+   
    if(!success){
     printf("this is a error of success\n");
      head = head -> next;
@@ -73,7 +74,7 @@ int new_wp(char *expression){
      free_ = wp; 
     return -1;
    }
- 
+     
  return wp -> NO;  
     
 }

@@ -19,6 +19,7 @@
 #include "common.h"
 #include <stdbool.h>  // 添加此行
 #include <stdint.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 typedef unsigned int word_t;
@@ -62,6 +63,7 @@ enum {
   TK_AND,           // &&             这几个主要为token的类型
   TK_OR,            // ||
   TK_REG,
+  TK_NEG,
   DEREF,
 };
 
@@ -82,6 +84,7 @@ static struct rule {
   //{"\\$[a-zA-Z]+", TK_REG},
   {"\\$[a-zA-z]+[0-9]*",TK_REG},  
   {"\\*0x[0-9a-fA-F]+",TK_MEM} ,
+   
   {"[0-9]+", TK_NUM}, // 十进制数        
   {"\\-", '-'},            
   {"\\*", '*'},            
@@ -164,17 +167,33 @@ static bool make_token(char *e) {
         switch (rules[i].token_type) {
           case TK_NOTYPE:  // 空格直接跳过
             break;
-          case TK_EQ:      // 处理等于运算符
-          case '+':        // 处理加号
+         // case TK_EQ:      // 处理等于运算符
+         // case '+':        // 处理加号
           case '-':
+                    if ((nr_token == 0 || tokens[nr_token - 1].type == '+'  || tokens[nr_token - 1].type == '*' || tokens[nr_token - 1].type == '/' ||  tokens[nr_token - 1].type == '(' || tokens[nr_token - 1].type == '-') ) {
+                    tokens[nr_token].type = TK_NEG;
+                    printf("current nr_token == %d , tokens[p].type == %d\n",nr_token,tokens[nr_token-1].type);
+                   
+                  }
+                  
+                    else {
+                      tokens[nr_token].type = '-';
+                      printf("Current nr_token: %d, Last token type: %d\n", nr_token, tokens[nr_token - 1].type);
+                    }
+                    
+              
+                      nr_token++;
+                      printf("Current nr_token: %d, net token type: %d\n", nr_token, tokens[nr_token - 1].type);
+                      break;
+          case '+':                             
           case '*':
-          case '/':
-          
+          case '/': 
           case '(':
           case ')':
           tokens[nr_token].type = rules[i].token_type;
                nr_token++;
                break;
+           case TK_EQ:      // 处理等于运算符
           case TK_NUM:    
                strncpy(tokens[nr_token].str, substr_start, substr_len);
                tokens[nr_token].str[substr_len] = '\0';//来进行通过此来确保字符串的终结
@@ -198,7 +217,15 @@ static bool make_token(char *e) {
               tokens[nr_token].str[substr_len] = '\0';//来进行通过此来确保字符串的终结
               tokens[nr_token].type = TK_MEM;
               nr_token++;
-              break; 
+              break;
+            /*
+            case TK_NEG:
+              strncpy(tokens[nr_token].str , substr_start , substr_len);
+              tokens[nr_token].str[substr_len] = '\0';//来进行通过此来确保字符串的终结
+              tokens[nr_token].type = TK_NEG;
+              nr_token++;
+              break;
+              */
            default: TODO();
         }
 
@@ -221,14 +248,14 @@ word_t expr(char *e, bool *success) {
     *success = false;
     return 0;
   }
-  /*
+ /* 
   int i = 0;
   for (i = 0; i < nr_token; i ++) {
-    if (tokens[i].type == '*' && (i == 0 || tokens[i - 1].type == '*' || tokens[i - 1].type == '/' || tokens[i - 1].type == '(' || tokens[i - 1].type == '(' || tokens[i - 1].type == TK_EQ || tokens[i - 1].type == '+') ){
-      tokens[i].type = DEREF;
+    if (tokens[i].type == '-' && (i == 0 || tokens[i - 1].type == '*' || tokens[i - 1].type == '/' || tokens[i - 1].type == '(' || tokens[i - 1].type == '(' || tokens[i - 1].type == TK_EQ || tokens[i - 1].type == '+') ){
+      tokens[i].type = TK_NEG;
     }
   }
-    */
+  */  
   /* TODO: Insert codes to evaluate the expression. */
     return eval(0, nr_token - 1, success);
 
@@ -253,6 +280,7 @@ word_t expr(char *e, bool *success) {
   switch (type) {
     case '+': case '-': return 1;  
     case '*': case '/': return 2;
+    case TK_NEG: return 3;
     default: return -1;  
   }
 }
@@ -276,21 +304,51 @@ int find_main_op(int p, int q) {
       }
     }
   }
+  // 若未找到二元运算符，检查是否存在一元运算符
+  if (op_pos == -1) {
+    for (int i = p; i <= q; i++) {
+      if (tokens[i].type == TK_NEG) {
+        op_pos = i;
+        break;
+      }
+    }
+  }
   return op_pos;
 }
 
+/*
+int find_main_op(int p, int q) {
+  int layer = 0, op_pos = -1;
+  int priority = INT32_MIN;
 
+  
+  for (int i = p; i <= p; i++) {
+    if (tokens[i].type == '(') layer++;
+    else if (tokens[i].type == ')') layer--;
     
+    else if (layer == 0) {
+      int curr_pri = get_priority(tokens[i].type);
+      if (curr_pri <= priority && curr_pri != -1) { // 优先级越低，越晚处理，
+        priority = curr_pri;
+        op_pos = i;
+      }
+    }
+  }
+  return op_pos;
+}
+
+ */   
 
  word_t eval(int p, int q, bool *success) {
   *success = true;
 
   if (p > q) {
+    printf("p > q");
     *success = false;
     return 0;
   } else if (p == q) {
  
-    if (tokens[p].type != TK_NUM && tokens[p].type != TK_REG && tokens[p].type != TK_MEM) {
+    if (tokens[p].type != TK_NUM && tokens[p].type != TK_REG && tokens[p].type != TK_MEM && tokens[p].type != TK_NEG) {
       *success = false;
       return 0;
     }
@@ -334,7 +392,21 @@ int find_main_op(int p, int q) {
       *success = false; 
       return 0;
     }
-    
+    if (op_pos == p) {
+      // 一元操作
+      word_t val2 = eval(op_pos + 1, q, success);
+      if (!*success) return 0;
+  
+      switch (tokens[op_pos].type) {
+          case TK_NEG:
+              return -val2;
+         default:
+              *success = false;
+              return 0;
+      }
+  }else {
+  
+  
     word_t val1 = eval(p, op_pos - 1, success);
     if (!*success) return 0;
 
@@ -353,6 +425,7 @@ int find_main_op(int p, int q) {
            else {
              return val1 / val2;
 	   }
+      case TK_NEG: return val2 = -val2;
       case TK_EQ: return val1 == val2;
       case TK_NEQ: return val1 != val2;
       case TK_GT:  return val1 > val2;
@@ -370,4 +443,4 @@ int find_main_op(int p, int q) {
     
 }
 
-   
+} 
