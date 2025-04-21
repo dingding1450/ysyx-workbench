@@ -151,6 +151,44 @@ static int cmd_d(char *args){
   }
   return 0;
 }
+static int cmd_test(char *args) {
+  FILE *fp = fopen("input", "r");
+  if (!fp) {
+    printf("Failed to open input file.\n");
+    return 0;
+  }
+
+  int total = 0, pass = 0;
+  char expr_buf[65536];
+  while (fgets(expr_buf, sizeof(expr_buf), fp) != NULL) {
+    uint32_t expected = 0;
+    char *expr_str = strchr(expr_buf, ' ');
+    if (expr_str == NULL) continue;
+
+    *expr_str = '\0';
+    sscanf(expr_buf, "%u", &expected);
+    expr_str++;
+
+    
+    char *newline = strchr(expr_str, '\n');
+    if (newline) *newline = '\0';
+
+    bool success = false;
+    uint32_t got = expr(expr_str, &success);
+
+    total++;
+    if (success && got == expected) {
+      pass++;
+    } else {
+      printf("Mismatch: expected=%u, got=%u, expr=%s\n", expected, got, expr_str);
+    }
+  }
+
+  fclose(fp);
+
+  printf("Test finished: %d/%d passed\n", pass, total);
+  return 0;
+}
 
 
 //帮助命令
@@ -171,6 +209,7 @@ static struct {
   {"p" , " Evaluate the value of expression EXPR", cmd_p},
   {"w", " printf watchpoint ",cmd_w},
   {"d", " Delete the watchpoint with the serial number N ",cmd_d},
+  { "test", "Run testcases from input file", cmd_test },
 };
 
 #define NR_CMD ARRLEN(cmd_table) //命令函数的宏定义

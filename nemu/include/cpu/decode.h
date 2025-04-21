@@ -85,7 +85,7 @@ finish:
   *shift = __shift;
 }
 
-
+//用于解码的模式匹配包装器
 // --- pattern matching wrappers for decode ---
 #define INSTPAT(pattern, ...) do { \
   uint64_t key, mask, shift; \

@@ -12,9 +12,11 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
+#include <stdbool.h>
 #include <string.h>
 #include "sdb.h"
 #include "utils.h"
+#include "watchpoint.h"
 
 #define NR_WP 32  
 
@@ -110,3 +112,17 @@ void list_wp(){
    printf("%d\t%s\t0x%08x\n", wp->NO, wp->expr, wp->last_val);
 }
 
+bool check_watchpoints(){
+  bool triggered = false;
+   for (WP *wp = head; wp != NULL; wp = wp->next) {
+     bool success;
+     word_t new_val = expr(wp->expr, &success);
+     if (success && new_val != wp->last_val) {
+       printf("Watchpoint %d (%s) changed: 0x%08x -> 0x%08x\n",
+              wp->NO, wp->expr, wp->last_val, new_val);
+       wp->last_val = new_val;
+       triggered = true;
+     }
+   }
+  return triggered;
+}

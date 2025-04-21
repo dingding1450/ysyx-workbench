@@ -32,73 +32,97 @@ static char *code_format =
 "  return 0; "
 "}";
 
- static int index_buf = 0; //全局变量的定义
- 
-int choose(int n)
-{
-	return rand() % n;
+
+
+static int index_buf = 0;
+#define MAX_DEPTH 2
+
+int choose(int n) {
+    return rand() % n;
 }
 
-
+static void gen(char c) {
+    buf[index_buf++] = c;
+}
+/*
 static void gen_num(){
-  int num = rand() % 100;
-	
-	int len = 0, tmp = num;
-	while(tmp)
-	{
-		tmp /= 10;
-		len++;
-	}
-
-	int x;
-
-	if(len <= 1) x = 1; 
-	else x = (len - 1) * 10; 
-
-  
-	while(num)
-	{
-		char c = num / x + '0';    
-		buf[index_buf++] = c;   //写入缓存区
-		num %= x;               
-		x /= 10;        
-	}
+    int num = rand() % 100; // 生成 0-99 的整数
+    //
+    if (num < 10 && choose(2) == 0) { 
+        char tmp[16];
+        sprintf(tmp, "%d", num); 
+        for (char *p = tmp; *p; p++) {
+            buf[index_buf++] = *p; 
+        }
+    } 
+    //
+    if (num < 10) {
+        buf[index_buf++] = '0' + num;  // 直接加单个字符
+    }   
+    else {
+        char tmp[16];
+        sprintf(tmp, "%d", num); 
+        for (char *p = tmp; *p; p++) {
+            buf[index_buf++] = *p;
+        }
+    }
+}
+*/
+static void gen_num() {
+    int num = rand() % 100; // 生成 0-99 的整数
+    if (num == 0) {
+        buf[index_buf++] = '0'; // 只有单独0时允许写0
+    } else {
+        sprintf(&buf[index_buf], "%d", num); // 不会有前导0
+        while (buf[index_buf] != '\0') {
+            index_buf++;
+        }
+    }
+}
+static char choose_rand_op() {
+    char op[3] = {'+', '-', '*'};
+    int pos = rand() % 3;
+    return op[pos];
 }
 
-static void gen(char c){
-  buf[index_buf++] = c; 
+static int has_div = 0; 
+
+
+static void gen_div_expr() {
+    int divisor = rand() % 9 + 1; 
+    int quotient = rand() % 10 + 1; 
+    int dividend = divisor * quotient;
+
+    char tmp[32];
+    sprintf(tmp, "%d/%d", dividend, divisor);
+    for (char *p = tmp; *p; p++) {
+        buf[index_buf++] = *p;
+    }
 }
 
 
-static void gen_rand_op(){
-  char op[4] = {'+', '-', '*', '/'};
-	int pos = rand() % 4;
-	buf[index_buf++] = op[pos];  
-}
+static void gen_rand_expr(int depth) {
+    if (depth > MAX_DEPTH) {
+        gen_num();
+        return;
+    }
 
-//随机生成表达式
-static void gen_rand_expr() {
-  //buf[0] = '\0';
-  if(index_buf > 65536)
-		printf("oversize\n");
- 
-  switch (choose(3)) {
-    case 0: 
-          gen_num();
-          break;
-    case 1: 
-          gen('(');
-          gen_rand_expr();
-           gen(')');
-          break;
-    default:
-          gen_rand_expr();//生成复合表达式显示左边然后运算符，在是右边
-          gen_rand_op(); 
-          gen_rand_expr(); 
-          break;
-  }
-}
+    if (!has_div && choose(3) == 0) {
+        
+        has_div = 1;
+        gen_div_expr();
+    } else {
+    
+        gen_num();
 
+        int n_ops = choose(2) + 1; 
+
+        for (int i = 0; i < n_ops; i++) {
+            gen(choose_rand_op());
+            gen_num();
+        }   
+    }
+}
 int main(int argc, char *argv[]) {
   int seed = time(0);
   srand(seed);
@@ -108,8 +132,8 @@ int main(int argc, char *argv[]) {
   }
   int i;
   for (i = 0; i < loop; i ++) {
-    int index_buf = 0;
-    gen_rand_expr();
+    index_buf = 0; 
+    gen_rand_expr(0);
 
     sprintf(code_buf, code_format, buf);
 
@@ -119,15 +143,21 @@ int main(int argc, char *argv[]) {
     fclose(fp);
 
     int ret = system("gcc /tmp/.code.c -o /tmp/.expr");
-    if (ret != 0) continue;
+    if (ret != 0){ 
+      i--;
+      continue;
+    }
 
     fp = popen("/tmp/.expr", "r");
     assert(fp != NULL);
 
-    int result;
-    ret = fscanf(fp, "%d", &result);
+    unsigned result;
+    ret = fscanf(fp, "%u", &result);
     pclose(fp);
-
+    if(result > 1000000000){
+        i--;
+        continue;
+    }
     printf("%u %s\n", result, buf);
   }
   return 0;

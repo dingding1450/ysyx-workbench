@@ -15,6 +15,7 @@
 // 在 expr.c 文件顶部（或头文件）添加
 #ifndef SDB_H
 #define SDB_H
+#include "debug.h"
 #include "memory/vaddr.h"
 #include "common.h"
 #include <stdbool.h>  // 添加此行
@@ -46,7 +47,7 @@ enum {
 
   /* TODO: Add more token types */
 
-
+  //TK_HEX,
   TK_ADD,           // +
   TK_SUB,           // -
   TK_MUL,           // *
@@ -84,8 +85,8 @@ static struct rule {
   //{"\\$[a-zA-Z]+", TK_REG},
   {"\\$[a-zA-z]+[0-9]*",TK_REG},  
   {"\\*0x[0-9a-fA-F]+",TK_MEM} ,
-   
-  {"[0-9]+", TK_NUM}, // 十进制数        
+   {"\\0x[0-9a-fA-F]+",TK_NUM},
+  {"[0-9]+", TK_NUM}, //        
   {"\\-", '-'},            
   {"\\*", '*'},            
   {"\\/", '/'},            
@@ -93,8 +94,8 @@ static struct rule {
   {"\\)", ')'}, 
   {"\\*" , DEREF},//!!!!!!!!!!
   {"\\!=",TK_NEQ },
-  {"\\>",TK_EQ },
-  {"\\<",TK_GT},
+ // {"\\>",TK_EQ },
+  {"<",TK_GT},
   {"\\>=",TK_GE },
   {"\\<=",TK_LE },
   {"\\&&",TK_AND },
@@ -134,7 +135,7 @@ typedef struct token {
 } Token;
 
 
-static Token tokens[32] __attribute__((used)) = {};  //我理解的是这里最多可以生成32个表达式取值，如果超过的话就会出现错误
+static Token tokens[1024] __attribute__((used)) = {};  //我理解的是这里最多可以生成32个表达式取值，如果超过的话就会出现错误
 static int nr_token __attribute__((used))  = 0;   
 
 
@@ -193,7 +194,12 @@ static bool make_token(char *e) {
           tokens[nr_token].type = rules[i].token_type;
                nr_token++;
                break;
-           case TK_EQ:      // 处理等于运算符
+           case TK_EQ:     
+                       strncpy(tokens[nr_token].str, substr_start, substr_len);
+                       tokens[nr_token].str[substr_len] = '\0';//来进行通过此来确保字符串的终结
+                       tokens[nr_token].type = TK_EQ;
+                       nr_token++;
+                       break; 
           case TK_NUM:    
                strncpy(tokens[nr_token].str, substr_start, substr_len);
                tokens[nr_token].str[substr_len] = '\0';//来进行通过此来确保字符串的终结
@@ -218,6 +224,13 @@ static bool make_token(char *e) {
               tokens[nr_token].type = TK_MEM;
               nr_token++;
               break;
+           /* case TK_HEX:
+              strncpy(tokens[nr_token].str , substr_start , substr_len);
+              tokens[nr_token].str[substr_len] = '\0';//来进行通过此来确保字符串的终结
+              tokens[nr_token].type = TK_MEM;
+              nr_token++;
+              break;
+              */
             /*
             case TK_NEG:
               strncpy(tokens[nr_token].str , substr_start , substr_len);
@@ -280,7 +293,9 @@ word_t expr(char *e, bool *success) {
   switch (type) {
     case '+': case '-': return 1;  
     case '*': case '/': return 2;
-    case TK_NEG: return 3;
+    case TK_EQ: return 0;
+  
+    case TK_NEG: return 4;
     default: return -1;  
   }
 }
@@ -291,8 +306,21 @@ int find_main_op(int p, int q) {
   int layer = 0, op_pos = -1;
   int priority = INT32_MAX;
 
-  
+  /*
   for (int i = q; i >= p; i--) {
+    if (tokens[i].type == '(') layer++;
+    else if (tokens[i].type == ')') layer--;
+    
+    else if (layer == 0) {
+      int curr_pri = get_priority(tokens[i].type);
+      if (curr_pri <= priority && curr_pri != -1) { // 优先级越低，越晚处理，
+        priority = curr_pri;
+        op_pos = i;
+      }
+    }
+  }
+    */
+    for (int i = p; i <= q; i++) {
     if (tokens[i].type == '(') layer++;
     else if (tokens[i].type == ')') layer--;
     
@@ -307,7 +335,7 @@ int find_main_op(int p, int q) {
   // 若未找到二元运算符，检查是否存在一元运算符
   if (op_pos == -1) {
     for (int i = p; i <= q; i++) {
-      if (tokens[i].type == TK_NEG) {
+      if (tokens[i].type == TK_NEG ) {
         op_pos = i;
         break;
       }
@@ -316,28 +344,7 @@ int find_main_op(int p, int q) {
   return op_pos;
 }
 
-/*
-int find_main_op(int p, int q) {
-  int layer = 0, op_pos = -1;
-  int priority = INT32_MIN;
 
-  
-  for (int i = p; i <= p; i++) {
-    if (tokens[i].type == '(') layer++;
-    else if (tokens[i].type == ')') layer--;
-    
-    else if (layer == 0) {
-      int curr_pri = get_priority(tokens[i].type);
-      if (curr_pri <= priority && curr_pri != -1) { // 优先级越低，越晚处理，
-        priority = curr_pri;
-        op_pos = i;
-      }
-    }
-  }
-  return op_pos;
-}
-
- */   
 
  word_t eval(int p, int q, bool *success) {
   *success = true;
@@ -347,17 +354,18 @@ int find_main_op(int p, int q) {
     *success = false;
     return 0;
   } else if (p == q) {
- 
+    Log("%s" ,tokens[p].str);
     if (tokens[p].type != TK_NUM && tokens[p].type != TK_REG && tokens[p].type != TK_MEM && tokens[p].type != TK_NEG) {
       *success = false;
       return 0;
     }
     if(tokens[p].type == TK_NUM){
     if (strncmp(tokens[p].str , "0x", 2) == 0 || strncmp(tokens[p].str , "0X", 2) == 0) {
-      return strtol(tokens[p].str , NULL, 16);
+       return strtol(tokens[p].str , NULL , 16); 
     } else {
       return strtol(tokens[p].str , NULL, 10);
     }
+    Log("%s" ,tokens[p].str);
   }
     if (tokens[p].type == TK_REG) {  // 新增：处理寄存器，这个在sdb.c中的info也有作用
       bool reg_success = false;
@@ -423,9 +431,9 @@ int find_main_op(int p, int q) {
               *success = false;
 }
            else {
-             return val1 / val2;
+             return (int32_t)val1 / (int32_t)val2;
 	   }
-      case TK_NEG: return val2 = -val2;
+      case TK_NEG: return val2 = -1 * val2;
       case TK_EQ: return val1 == val2;
       case TK_NEQ: return val1 != val2;
       case TK_GT:  return val1 > val2;
