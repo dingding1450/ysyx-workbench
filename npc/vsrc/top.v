@@ -1,0 +1,92 @@
+/* verilator lint_off UNDRIVEN */
+module top(
+    input wire clk,
+    input wire rst,
+    input wire [31:0]    rom_data_id,
+
+    output wire [31:0]   data_wdata, 
+    output wire [31:0]   rom_pc,
+    output wire ce_id
+);
+
+
+//第一个模块例化关于pc
+wire [31:0] pc;
+pc u_pc(
+    .clk(clk),
+    .rst(rst),
+    .addr_pc(pc),
+    .we_pc(ce_id)
+     
+);
+assign rom_pc = pc;
+
+
+//第二个链接IF/ID  与rom_IF_ID之间的
+wire [31:0] IF_pc;
+wire [31:0] IF_inst;
+
+rom_IF_ID u_rom_IF_ID(
+    .clk(clk),
+    .rst(rst),
+    .if_pc(pc),
+    .if_inst(rom_data_id),
+    .id_pc(IF_pc),
+    .id_inst(IF_inst)
+);
+
+//链接译码的输入和输出 以及寄存器的输入
+wire [31:0] rs1_id_o;
+wire [31:0] rs2_id_o;
+wire [31:0] regfile1_data_i;
+wire [31:0] regfile2_data_i;
+wire wreg_id;
+wire [4:0] wd_id_o;
+wire [4:0] wd_id_output;
+
+
+ID u_ID(
+    .clk(clk),
+    .inst_id(IF_inst),
+    .pc_id(IF_pc),
+    .regfile1_data_i(regfile1_data_i),
+    .regfile2_data_i(regfile2_data_i),
+    .rs1_id(rs1_id_o),
+    .rs2_id(rs2_id_o),
+    .wreg_id(wreg_id),
+    .wd_id(wd_id_o),
+    .regfile1_addr_o(raddr1_o),
+    .regfile2_addr_o(raddr2_o)
+);
+
+//关于执行的模块
+
+wire [31:0] wd_result;
+EX u_EX(
+    .rs1_i(rs1_id_o),
+    .rs2_i(rs2_id_o),
+    .wreg_i(wreg_id),
+    .wd_i(wd_id_o),
+    .wdata_i(wd_result),
+    .wd_o_i(wd_id_output)
+
+);
+
+//关于寄存器regfile
+wire [4:0] raddr1_o;
+wire [4:0] raddr2_o; 
+
+
+regfile u_regfile(
+     .clk(clk),
+     .raddr1(raddr1_o),
+     .rdata1(regfile1_data_i),
+     .raddr2(raddr2_o),
+     .rdata2(regfile2_data_i),
+     .we(wreg_id),
+     .waddr(wd_id_output),
+     .wdata(wd_result)
+);
+assign data_wdata = wd_result;//应为我在寄存器中没有读取的功能，导致无法读取上一次的寄存器的值，因此我需要自己自行读取一下
+
+endmodule

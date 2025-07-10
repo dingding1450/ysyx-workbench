@@ -44,30 +44,7 @@ int choose(int n) {
 static void gen(char c) {
     buf[index_buf++] = c;
 }
-/*
-static void gen_num(){
-    int num = rand() % 100; // 生成 0-99 的整数
-    //
-    if (num < 10 && choose(2) == 0) { 
-        char tmp[16];
-        sprintf(tmp, "%d", num); 
-        for (char *p = tmp; *p; p++) {
-            buf[index_buf++] = *p; 
-        }
-    } 
-    //
-    if (num < 10) {
-        buf[index_buf++] = '0' + num;  // 直接加单个字符
-    }   
-    else {
-        char tmp[16];
-        sprintf(tmp, "%d", num); 
-        for (char *p = tmp; *p; p++) {
-            buf[index_buf++] = *p;
-        }
-    }
-}
-*/
+
 static void gen_num() {
     int num = rand() % 100; // 生成 0-99 的整数
     if (num == 0) {

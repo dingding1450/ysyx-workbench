@@ -76,12 +76,30 @@ static void exec_once(Decode *s, vaddr_t pc) {
       MUXDEF(CONFIG_ISA_x86, s->snpc, s->pc), (uint8_t *)&s->isa.inst, ilen);
 #endif
 }
+//突然想明白了一件事（这个应该是目前想要我在我的终端中显示出来）
+static char buf[10][256];
+static int index_num = 0;
+static int count = 0;
+void iringbuf(Decode *s){
+  snprintf(buf[index_num],256,"%s\n",s->logbuf);
+  index_num = (index_num + 1)%10;
+  count++;
+}
+void dump_iringbuf(){
+    for(int i = 0;i<(count % 10);i++){
+      printf("%s",buf[i]);
+    }
+//还是存在问题的，思考中，因为如果是10的倍数的就不会.就不会显示出来
+}
 
 static void execute(uint64_t n) {
   Decode s;
   for (;n > 0; n --) {
     exec_once(&s, cpu.pc);
     g_nr_guest_inst ++;
+
+    iringbuf(&s);//添加位置，是程序可以进行缓冲区的添加
+
     trace_and_difftest(&s, cpu.pc);
     if (nemu_state.state != NEMU_RUNNING) break;
     IFDEF(CONFIG_DEVICE, device_update());
@@ -130,5 +148,8 @@ void cpu_exec(uint64_t n) {
           nemu_state.halt_pc);
       // fall through
     case NEMU_QUIT: statistic();
+
+    dump_iringbuf();//在这里添加一个代码，，关于出错了调用我的缓冲区(报错预警)
   }
 }
+
