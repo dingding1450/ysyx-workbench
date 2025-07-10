@@ -37,9 +37,10 @@ static void pmem_write(paddr_t addr, int len, word_t data) {
 }
  void dump_iringbuf();
 static void out_of_bound(paddr_t addr) {
+  dump_iringbuf();
   panic("address = " FMT_PADDR " is out of bound of pmem [" FMT_PADDR ", " FMT_PADDR "] at pc = " FMT_WORD,
       addr, PMEM_LEFT, PMEM_RIGHT, cpu.pc);
-      dump_iringbuf();
+      //dump_iringbuf();
 }
 
 void init_mem() {
@@ -50,16 +51,35 @@ void init_mem() {
   IFDEF(CONFIG_MEM_RANDOM, memset(pmem, rand(), CONFIG_MSIZE));
   Log("physical memory area [" FMT_PADDR ", " FMT_PADDR "]", PMEM_LEFT, PMEM_RIGHT);
 }
-
+//在此添加几个printf
 word_t paddr_read(paddr_t addr, int len) {
-  if (likely(in_pmem(addr))) return pmem_read(addr, len);
-  IFDEF(CONFIG_DEVICE, return mmio_read(addr, len));
+  if (likely(in_pmem(addr))){
+    #ifdef CONFIG_MTRACE
+    printf("[MTRACE] read  addr = 0x%08x, len = %d, value = 0x%08x\n" ,addr,len,pmem_read(addr, len));
+    #endif
+    return pmem_read(addr, len);
+  }
+  IFDEF(CONFIG_DEVICE, 
+    {
+      #ifdef CONFIG_MTRACE
+      printf("[MTRACE] read  addr = 0x%08x, len = %d, value = 0x%08x\n" ,addr,len,pmem_read(addr, len));
+      #endif
+    return mmio_read(addr, len)});
   out_of_bound(addr);
   return 0;
 }
 
 void paddr_write(paddr_t addr, int len, word_t data) {
-  if (likely(in_pmem(addr))) { pmem_write(addr, len, data); return; }
-  IFDEF(CONFIG_DEVICE, mmio_write(addr, len, data); return);
+  if (likely(in_pmem(addr))) { 
+    #ifdef CONFIG_MTRACE
+    printf("[MTRACE] write  addr = 0x%08x, len = %d, data = 0x%08x\n" ,addr,len,data);
+    #endif
+    pmem_write(addr, len, data); 
+    return; }
+  IFDEF(CONFIG_DEVICE, {
+    #ifdef CONFIG_MTRACE
+    printf("[MTRACE] write  addr = 0x%08x, len = %d, data = 0x%08x\n" ,addr,len,data);
+    #endif
+    mmio_write(addr, len, data); return;});
   out_of_bound(addr);
 }
