@@ -83,13 +83,26 @@ static int count = 0;
 void iringbuf(Decode *s){
   snprintf(buf[index_num],256,"%s\n",s->logbuf);
   index_num = (index_num + 1)%10;
+  // printf("%d\n",index_num);
   count++;
 }
 void dump_iringbuf(){
-    for(int i = 0;i<(count % 10);i++){
+   if(count > 10){
+     
+      int num_1 = (count%10) +1;
+      for( int k = num_1;k<10;k++){
+        printf("%s",buf[k]);
+      }
+      for(int i = 0;i<(count % 10);i++){
       printf("%s",buf[i]);
     }
-//还是存在问题的，思考中，因为如果是10的倍数的就不会.就不会显示出来
+  }else{
+    for(int i = 0;i<count;i++){
+      printf("%s",buf[i]);
+    }
+  }
+  
+//还是存在问题的，思考中，因为如果是10的倍数的就不会.就不会显示出来(修改好：)
 }
 
 static void execute(uint64_t n) {
