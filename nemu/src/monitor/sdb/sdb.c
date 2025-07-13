@@ -63,7 +63,7 @@ static int cmd_q(char *args) {
 
 static int cmd_si(char *args) {
 int step = 1;
-if (args != NULL)   
+if (args != NULL)
 {
     sscanf(args,"%d",&step);
     cpu_exec(step);
@@ -72,20 +72,20 @@ else{
     cpu_exec(1);
     }
 
-	
+
 	return 0;
 }
 
 
-  
 
-  
+
+
 static int cmd_info(char *args) {
-  
+
   if (strcmp(args, "r") == 0) {
-    isa_reg_display(); 
+    isa_reg_display();
   } else if (strcmp(args, "w") == 0) {
-    list_wp(); 
+    list_wp();
   } else {
     printf("Unknown subcommand '%s'\n", args);
   }
@@ -125,7 +125,7 @@ static int cmd_w(char *args){
     printf("args == NULL\n");
     return -1;
   }
-  
+
   int wp_NO = new_wp(args);
   if (wp_NO != -1){
     printf("WP %d:%s\n",wp_NO,args);
@@ -135,19 +135,19 @@ static int cmd_w(char *args){
 
 
 static int cmd_d(char *args){
-  int wp_NO = 0;  
+  int wp_NO = 0;
   if (sscanf(args,"%d", &wp_NO) != 1){
     printf("d  N\n");
-  
+
   }
 
- 
+
 
   if(delet_wp(wp_NO)){
     printf("WP %d\n",wp_NO);
-    
+
   }else {
-     printf("invilable WP\n");  
+     printf("invilable WP\n");
   }
   return 0;
 }
@@ -169,7 +169,7 @@ static int cmd_test(char *args) {
     sscanf(expr_buf, "%u", &expected);
     expr_str++;
 
-    
+
     char *newline = strchr(expr_str, '\n');
     if (newline) *newline = '\0';
 
@@ -268,8 +268,7 @@ void sdb_mainloop() {
 #endif
 
     int i;
-    for (i = 0; i < NR_CMD; i ++) {
-      if (strcmp(cmd, cmd_table[i].name) == 0) {
+    for (i = 0; i < NR_CMD; i ++) {      if (strcmp(cmd, cmd_table[i].name) == 0) {
         if (cmd_table[i].handler(args) < 0) { return; }
         break;
       }

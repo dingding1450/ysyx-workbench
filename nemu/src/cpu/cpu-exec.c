@@ -12,7 +12,7 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
-
+#include "../monitor/ftrace/ftrace.h"
 #include "utils.h"
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
@@ -110,7 +110,8 @@ static void execute(uint64_t n) {
   for (;n > 0; n --) {
     exec_once(&s, cpu.pc);
     g_nr_guest_inst ++;
-
+      
+    ftrace_check((uint32_t)s.pc,(uint32_t)s.dnpc,(uint32_t)s.isa.inst);
     iringbuf(&s);//添加位置，是程序可以进行缓冲区的添加
 
     trace_and_difftest(&s, cpu.pc);

@@ -97,14 +97,14 @@ FILE *fp = fopen(elf_path, "rb");
   }
 
   if(!(ehdr.e_ident[0] == 0x7f && ehdr.e_ident[1] == 'E' && ehdr.e_ident[2] == 'L' && ehdr.e_ident[3] == 'F')){
-    printf("not an elf file\n");
+    printf("not an elf file ding\n");
     exit(1);
   }
-   
-    load_symtab(fp, &ehdr);    
+
+    load_symtab(fp, &ehdr);
     fclose(fp);
-   
-      
+
+
 }
 
 
@@ -120,15 +120,15 @@ void ftrace_check(uint32_t pc, uint32_t next_pc, uint32_t instr){
    switch(instr & 0x7f){
     case 0b1101111:{
         const char *callee_1 = addr2func(next_pc);
-         if(callee_1){ 
-            printf("%*sCall %-20s @0x%08x\n",depth*2,"",callee_1,next_pc); depth++; 
+         if(callee_1){
+            printf("%*sCall %-20s @0x%08x\n",depth*2,"",callee_1,next_pc); depth++;
     }
         break;
    }
 
    case 0b1100111:{
-    if ((instr & 0x7f)     == 0x67 &&  ((instr >> 7)  & 0x1f) == 0   &&   ((instr >> 12) & 0x7)  == 0   &&   ((instr >> 15) & 0x1f) == 1   &&   ((int32_t)instr >> 20) == 0){       
-    
+    if ((instr & 0x7f)     == 0x67 &&  ((instr >> 7)  & 0x1f) == 0   &&   ((instr >> 12) & 0x7)  == 0   &&   ((instr >> 15) & 0x1f) == 1   &&   ((int32_t)instr >> 20) == 0){
+
         //int depth = depth?depth-1:0;
         if(depth>0){
             depth--;
@@ -140,12 +140,12 @@ void ftrace_check(uint32_t pc, uint32_t next_pc, uint32_t instr){
    }else{
     const char *call=addr2func(next_pc);
     if(call){
-         printf("%*sCall %-20s @0x%08x\n",depth*2,"",call,next_pc); depth++; 
+         printf("%*sCall %-20s @0x%08x\n",depth*2,"",call,next_pc); depth++;
     }
    }
    break;
 }
    default:break;
 }
-  
+
 }

@@ -12,7 +12,7 @@
 *
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
-
+#include "ftrace/ftrace.h"
 #include <isa.h>
 #include <memory/paddr.h>
 
@@ -43,7 +43,8 @@ void sdb_set_batch_mode();
 
 static char *log_file = NULL;
 static char *diff_so_file = NULL;
-static char *img_file = NULL;
+static char *img_file = NULL;//"/home/ding/ysyx-workbench/am-kernels/tests/cpu-tests/build/add-riscv32-nemu.elf";
+static char *elf_file = NULL;//加载:S
 static int difftest_port = 1234;
 
 static long load_img() {
@@ -76,21 +77,26 @@ static int parse_args(int argc, char *argv[]) {
     {"port"     , required_argument, NULL, 'p'},
     {"help"     , no_argument      , NULL, 'h'},
     {0          , 0                , NULL,  0 },
-  };
+    {"elf"      , required_argument, NULL, 'e'},      //添加选项
+         };
+
   int o;
-  while ( (o = getopt_long(argc, argv, "-bhl:d:p:", table, NULL)) != -1) {
+  while ( (o = getopt_long(argc, argv, "-bhl:d:p:e:", table, NULL)) != -1) {
     switch (o) {
       case 'b': sdb_set_batch_mode(); break;
       case 'p': sscanf(optarg, "%d", &difftest_port); break;
       case 'l': log_file = optarg; break;
       case 'd': diff_so_file = optarg; break;
+      case 'e':  elf_file = optarg; break;  // 保存ELF文件路径
       case 1: img_file = optarg; return 0;
+      //case 1: img_file = optarg; break;
       default:
         printf("Usage: %s [OPTION...] IMAGE [args]\n\n", argv[0]);
         printf("\t-b,--batch              run with batch mode\n");
         printf("\t-l,--log=FILE           output log to FILE\n");
         printf("\t-d,--diff=REF_SO        run DiffTest with reference REF_SO\n");
         printf("\t-p,--port=PORT          run DiffTest with port PORT\n");
+        printf("\t-e,--elf=ELF_FILE       load ELF file for ftrace\n");  // 新增帮助信息
         printf("\n");
         exit(0);
     }
@@ -121,7 +127,16 @@ void init_monitor(int argc, char *argv[]) {
 
   /* Load the image to memory. This will overwrite the built-in image. */
   long img_size = load_img();
+  if (img_file != NULL)
+  ftrace_load_elf(img_file);  // 用来加载并解析 ELF（包括读取符号表）
 
+
+//    if (strstr(img_file, ".elf")) {
+//    ftrace_load_elf(img_file);
+//  } else {
+//    Log("ftrace: skipped on non-ELF image '%s'", img_file);
+//  }
+  //ftrace_load_elf( "add-riscv32-nemu.elf");
   /* Initialize differential testing. */
   init_difftest(diff_so_file, img_size, difftest_port);
 
