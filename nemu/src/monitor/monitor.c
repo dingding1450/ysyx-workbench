@@ -44,7 +44,7 @@ void sdb_set_batch_mode();
 static char *log_file = NULL;
 static char *diff_so_file = NULL;
 static char *img_file = NULL;//"/home/ding/ysyx-workbench/am-kernels/tests/cpu-tests/build/add-riscv32-nemu.elf";
-static char *elf_file = NULL;//加载:S
+static char *elf_file = "/home/ding/ysyx-workbench/am-kernels/tests/cpu-tests/build/add-riscv32-nemu.elf";//加载:S
 static int difftest_port = 1234;
 
 static long load_img() {
@@ -87,7 +87,7 @@ static int parse_args(int argc, char *argv[]) {
       case 'p': sscanf(optarg, "%d", &difftest_port); break;
       case 'l': log_file = optarg; break;
       case 'd': diff_so_file = optarg; break;
-      case 'e':  elf_file = optarg; break;  // 保存ELF文件路径
+      case 'e': elf_file = optarg; break;  // 保存ELF文件路径
       case 1: img_file = optarg; return 0;
       //case 1: img_file = optarg; break;
       default:
@@ -127,15 +127,14 @@ void init_monitor(int argc, char *argv[]) {
 
   /* Load the image to memory. This will overwrite the built-in image. */
   long img_size = load_img();
-  if (img_file != NULL)
-  ftrace_load_elf(img_file);  // 用来加载并解析 ELF（包括读取符号表）
+  // if (img_file != NULL)
+  // ftrace_load_elf(img_file);  // 用来加载并解析 ELF（包括读取符号表）
 
+ // ftrace：优先用 elf_file；否则尝试用 img_file(如果本身是 .elf)
+  const char *elf_path = elf_file ? elf_file :
+                       (img_file && strstr(img_file, ".elf") ? img_file : NULL);
+  if (elf_path) ftrace_load_elf(elf_path);
 
-//    if (strstr(img_file, ".elf")) {
-//    ftrace_load_elf(img_file);
-//  } else {
-//    Log("ftrace: skipped on non-ELF image '%s'", img_file);
-//  }
   //ftrace_load_elf( "add-riscv32-nemu.elf");
   /* Initialize differential testing. */
   init_difftest(diff_so_file, img_size, difftest_port);
