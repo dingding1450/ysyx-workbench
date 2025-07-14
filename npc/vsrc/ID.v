@@ -108,9 +108,9 @@ assign wreg_id = inst_addi;
 assign rd_id = rs1_id + rs2_id;
 assign wd_id = rd;
 
-always @(posedge clk) begin
-  if()
-end
+// always @(posedge clk) begin
+//   if()
+// end
 
 
 //寄存器的返回
