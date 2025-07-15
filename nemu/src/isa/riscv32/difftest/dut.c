@@ -15,10 +15,26 @@
 
 #include <isa.h>
 #include <cpu/difftest.h>
+#include <stdbool.h>
 #include "../local-include/reg.h"
 
 bool isa_difftest_checkregs(CPU_state *ref_r, vaddr_t pc) {
-  return false;
+  bool ok = true;
+  int i = 0;
+  for(i = 0;i<32;i++){
+    if(ref_r->gpr[i] != cpu.gpr[i]){
+    ok = false;//问题之一：把这个放在了外面导致无论是不错误都会执行
+    printf("i=%d : 0x%08x\t 0x%08x\t\n",i,ref_r->gpr[i],cpu.gpr[i]);
+      
+    }
+  
+  }
+  if(ref_r->pc != cpu.pc){
+    printf("different pc : refr->pc = 0x%08x\t----cpu.pc=0x%08x\t\n",ref_r->pc,cpu.pc);
+    ok=false;
+  }
+  return ok;
+  //return false;
 }
 
 void isa_difftest_attach() {

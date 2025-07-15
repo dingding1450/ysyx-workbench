@@ -24,15 +24,63 @@ static uint8_t *pmem = NULL;
 static uint8_t pmem[CONFIG_MSIZE] PG_ALIGN = {};
 #endif
 
-uint8_t* guest_to_host(paddr_t paddr) { return pmem + paddr - CONFIG_MBASE; }
-paddr_t host_to_guest(uint8_t *haddr) { return haddr - pmem + CONFIG_MBASE; }
+// 将物理地址(paddr)转换为宿主机的虚拟地址(haddr)
+// 参数:
+//   paddr: 物理地址
+// 返回值:
+//   对应的宿主机虚拟地址
+uint8_t* guest_to_host(paddr_t paddr) { 
+   // 计算公式: pmem + (paddr - CONFIG_MBASE)
+    // 解释:
+    // 1. CONFIG_MBASE 是客户机(虚拟机)内存空间的起始物理地址
+    // 2. paddr - CONFIG_MBASE 计算客户机物理地址相对于客户机内存基址的偏移量
+    // 3. pmem 是宿主机中映射的客户机物理内存的起始虚拟地址
+    // 4. 最终结果是宿主机虚拟地址 = 宿主机内存起始地址 + 客户机物理地址偏移量
+  
+  return pmem + paddr - CONFIG_MBASE; 
+}
 
+
+// 将宿主机的虚拟地址(haddr)转换为物理地址(paddr)
+// 参数:
+//   haddr: 宿主机虚拟地址
+// 返回值:
+//   对应的物理地址
+paddr_t host_to_guest(uint8_t *haddr) { 
+  // 计算公式: haddr - pmem + CONFIG_MBASE
+    // 解释:
+    // 1. haddr - pmem 计算宿主机虚拟地址相对于宿主机内存起始地址的偏移量
+    // 2. 加上 CONFIG_MBASE 得到对应的客户机物理地址
+    // 3. 这个转换是 guest_to_host 的逆操作
+  return haddr - pmem + CONFIG_MBASE; 
+}
+
+
+// 从物理内存读取数据
+// 参数:
+//   addr: 要读取的物理地址
+//   len: 要读取的数据长度(以字节为单位)
+// 返回值:
+//   读取到的数据(类型为 word_t，通常是无符号整数类型)
 static word_t pmem_read(paddr_t addr, int len) {
+     // 1. 首先通过 guest_to_host 将物理地址转换为宿主机虚拟地址
+    // 2. 然后调用 host_read 函数从宿主机内存中读取数据
+    // 3. 返回读取到的数据
+
   word_t ret = host_read(guest_to_host(addr), len);
   return ret;
 }
 
+
+// 向物理内存写入数据
+// 参数:
+//   addr: 要写入的物理地址
+//   len: 要写入的数据长度(以字节为单位)
+//   data: 要写入的数据(类型为 word_t)
 static void pmem_write(paddr_t addr, int len, word_t data) {
+    // 1. 首先通过 guest_to_host 将物理地址转换为宿主机虚拟地址
+    // 2. 然后调用 host_write 函数向宿主机内存中写入数据
+
   host_write(guest_to_host(addr), len, data);
 }
  void dump_iringbuf();
