@@ -1,0 +1,62 @@
+#include <stdio.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+
+
+#define CONFIG_PC_RESET_OFFSET 0x0
+#define CONFIG_MBASE 0x80000000
+#define PMEM_LEFT  ((paddr_t)CONFIG_MBASE)
+#define RESET_VECTOR (PMEM_LEFT + CONFIG_PC_RESET_OFFSET)
+
+
+static uint8_t *pmem = NULL;  // 内存基址指针
+
+// NEMU 同款 guest_to_host
+extern "C" inline uint8_t* guest_to_host(uint64_t paddr) {
+  return pmem + (paddr - CONFIG_MBASE);
+}
+extern "C" long load_img(const char *img_file){
+  if (img_file == NULL) {
+    
+    return 4096; // built-in image size
+  }
+
+  FILE *fp = fopen(img_file, "rb");
+  
+
+  fseek(fp, 0, SEEK_END);
+  long size = ftell(fp);
+ 
+ 
+  fseek(fp, 0, SEEK_SET);
+  int ret = fread(guest_to_host(RESET_VECTOR), size, 1, fp);
+  
+
+  fclose(fp);
+  return size;
+
+}
+
+extern "C" uint32_t pmem_read(uint32_t addr){
+   
+    return  *(uint32_t *)( guest_to_host( addr));
+  
+}
+
+extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata){
+      
+    uint32_t *d = (uint32_t *)guest_to_host(addr);
+     *d = wdata;
+
+  
+}
+
+
+extern "C" void pmem_init() {
+  if (!pmem) {
+    pmem = (uint8_t*)malloc(128 * 1024 * 1024);  // 分配 128MB
+    memset(pmem, 0, 128 * 1024 * 1024);
+    printf("[pmem_init] Allocated 128MB for physical memory at %p\n", pmem);
+  }
+}

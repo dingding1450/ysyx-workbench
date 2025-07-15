@@ -26,6 +26,13 @@ void sim_exit(){
   tfp->close();
 }
 
+
+extern "C" void exit_erbreak(){  
+    printf("pc==erbreak");
+    sim_exit();
+    exit(0);
+}
+
 int main() {
   sim_init();
     top->rom_pc = 0x80000000;top->rom_data_id = 0b00000000001000010000001000010011;step_and_dump_wave();
@@ -41,6 +48,12 @@ int main() {
     top->clk = 1; step_and_dump_wave();
     top->clk = 0; step_and_dump_wave();
 
+    top->rom_data_id = 0x00100073;step_and_dump_wave();
+    top->clk = 1; step_and_dump_wave();
+    top->clk = 0; step_and_dump_wave();
+
+
     
   sim_exit();
 }
+

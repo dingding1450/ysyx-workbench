@@ -1,4 +1,5 @@
 /* verilator lint_off UNUSEDSIGNAL */
+import "DPI-C" function void exit_erbreak();
 module ID(
   input wire clk,
 
@@ -94,7 +95,16 @@ decoder_3_8 u_decoder_3_8(
 assign inst_addi = op_6_0_d[7'h13] & funct3_op_14_12_d[3'h0];
 // assign inst_ebreak = op_6_0_d[7'h73] & funct3_op_14_12_d[3'h00] & rs2_d[6'h0] & op_25_31_d[7'h0];
 //这里采用这种独热译码感觉有点浪费资源
+
 assign inst_ebreak = (inst_id == 32'h00100073);
+always @(posedge clk) begin
+  if(inst_ebreak)begin
+    
+  
+    exit_erbreak();
+  end
+  
+end
 
 assign rs1_id  = regfile1_data_i; 
 
