@@ -1,12 +1,13 @@
+#include <cstdint>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-
+#include <cassert>
 
 #define CONFIG_PC_RESET_OFFSET 0x0
 #define CONFIG_MBASE 0x80000000
-#define PMEM_LEFT  ((paddr_t)CONFIG_MBASE)
+#define PMEM_LEFT  ((uint32_t)CONFIG_MBASE)
 #define RESET_VECTOR (PMEM_LEFT + CONFIG_PC_RESET_OFFSET)
 
 
@@ -23,7 +24,10 @@ extern "C" long load_img(const char *img_file){
   }
 
   FILE *fp = fopen(img_file, "rb");
-  
+  if (!fp) {
+    perror("fopen");
+    exit(1);
+}
 
   fseek(fp, 0, SEEK_END);
   long size = ftell(fp);
@@ -39,9 +43,9 @@ extern "C" long load_img(const char *img_file){
 }
 
 extern "C" uint32_t pmem_read(uint32_t addr){
-   
+    assert(addr >= CONFIG_MBASE && addr < CONFIG_MBASE + 128 * 1024 * 1024);
     return  *(uint32_t *)( guest_to_host( addr));
-  
+   
 }
 
 extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata){
@@ -49,7 +53,7 @@ extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata){
     uint32_t *d = (uint32_t *)guest_to_host(addr);
      *d = wdata;
 
-  
+   return *d;  
 }
 
 

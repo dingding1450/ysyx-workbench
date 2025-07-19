@@ -2,6 +2,10 @@ module pc(
     input wire clk,
     input wire rst,
     output reg [31:0]addr_pc,
+	// 新增 从我的id中↓↓↓
+    input  wire        jump_en,         // = jump_en_o
+    input  wire [31:0] jump_target,     // = jump_target_o
+    // ↑↑↑
     output reg we_pc
 );
 reg [31:0] pc_i;
@@ -19,13 +23,15 @@ end
 end
 
 always @(posedge clk) begin
-    if(valid == 1'b0)begin
-        pc_i <= 32'h80000000;
-    end
-    else begin
-        pc_i <= pc_i + 4;
-        
-    end
+   if (valid == 1'b0) begin
+  pc_i <= 32'h80000000;
+  end
+  else if (jump_en) begin
+  pc_i <= jump_target;
+  end  
+  else begin
+  pc_i <= pc_i + 4;
+ end
 end
 
 

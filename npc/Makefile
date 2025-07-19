@@ -36,8 +36,10 @@ $(BIN): $(VSRCS) $(CSRCS) $(NVBOARD_ARCHIVE)
 
 all: default
 
-run: $(BIN)
-	@$^
+#IMG = $(abspath $(IMAGE)).bin
+run: $(BIN) 
+#	@$^
+	@$(BIN) $(IMG)
 
 clean:
 	rm -rf $(BUILD_DIR)

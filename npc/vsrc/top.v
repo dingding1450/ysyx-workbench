@@ -12,11 +12,16 @@ module top(
 
 //第一个模块例化关于pc
 wire [31:0] pc;
+wire [31:0] jum_target_o;
+wire jump_en_id;
 pc u_pc(
     .clk(clk),
     .rst(rst),
     .addr_pc(pc),
-    .we_pc(ce_id)
+    .we_pc(ce_id),
+	.jump_en(jump_en_id),
+    .jump_target(jump_target_o)
+
      
 );
 assign rom_pc = pc;
@@ -43,7 +48,8 @@ wire [31:0] regfile2_data_i;
 wire wreg_id;
 wire [4:0] wd_id_o;
 wire [4:0] wd_id_output;
-
+wire jump_en_id;
+wire [31:0] jump_target_o;
 
 ID u_ID(
     .clk(clk),
@@ -56,19 +62,25 @@ ID u_ID(
     .wreg_id(wreg_id),
     .wd_id(wd_id_o),
     .regfile1_addr_o(raddr1_o),
-    .regfile2_addr_o(raddr2_o)
+    .regfile2_addr_o(raddr2_o),
+	.jump_en_id(jump_en),
+	.jump_target_o(jum_target),
+	.alu_op(alu_op_io)
 );
 
 //关于执行的模块
-
+wire [31:0] link_i_o;
 wire [31:0] wd_result;
+wire alu_op_io;
 EX u_EX(
     .rs1_i(rs1_id_o),
     .rs2_i(rs2_id_o),
     .wreg_i(wreg_id),
     .wd_i(wd_id_o),
     .wdata_i(wd_result),
-    .wd_o_i(wd_id_output)
+    .wd_o_i(wd_id_output),
+	.link_i(link_i_o),
+	.alu_op_i(alu_op_io)
 
 );
 
