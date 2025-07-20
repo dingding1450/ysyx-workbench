@@ -63,35 +63,28 @@ int main(int argc,char *argv[]) {
    printf("[load_img] loaded  bytes from %s\n",argv[1]);
 
   sim_init();
-    top->rom_pc = 0x80000000;
-
- 
+    //top->rom_pc = 0x80000000;
+   top->rst = 1;
+   top->clk = 0; step_and_dump_wave(); // 先打一拍低电平
+   top->clk = 1; step_and_dump_wave(); // 上升沿时 rst=1，pc_i 被复位到 0x80000000
+   top->rst = 0; // 取消复位
+   printf("起始的pc = 0x%08x\n",top->rom_pc); 
    while(1){
 
-	// printf("[DEBUG] rom_pc = 0x%08x\n", top->rom_pc);
-    // top->rom_pc = 0x80000000;
+	printf("[DEBUG] rom_pc = 0x%08x rom_data_id = 0x%08x\n", top->rom_pc, top->rom_data_id); 
    top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
-   if(top->rom_pc == 0x80000004){
-     printf("rom_data_id = 0x%08x\n",top->rom_data_id);
-   }
-    if(top->rom_pc == 0x80000008){
-     printf("rom_data_id = 0x%08x\n",top->rom_data_id);
-   }
-    if(top->rom_pc == 0x8000000c){
-     printf("rom_data_id = 0x%08x\n",top->rom_data_id);
-   }
-    if(top->rom_pc == 0x80000010){
-     printf("rom_data_id = 0x%08x\n",top->rom_data_id);
-   }
-   if(top->rom_pc == 0x80000014) {
-    printf("Simulation exit at pc=0x%08x\n", top->rom_pc);
-    sim_exit();
-}
-   //printf("[DEBUG] rom_data_id = 0x%08x\n", top->rom_data_id);
+//    if(top->rom_pc == 0x8000002c){
+// 	  printf("[DEBUG] rom_pc = 0x%08x rom_data_id = 0x%08x\n", top->rom_pc, top->rom_data_id);
+// 	  exit(1);
+//    }
+   //printf("2:[DEBUG] rom_pc = 0x%08x rom_data_id = 0x%08x\n", top->rom_pc, top->rom_data_id);
    top->clk = 1; step_and_dump_wave();
    top->clk = 0; step_and_dump_wave();
-
-
+   if(top->rom_pc == 0x80000014){
+	  printf("[DEBUG] rom_pc = 0x%08x rom_data_id = 0x%08x\n", top->rom_pc, top->rom_data_id);
+	  //exit(1);
+   }
+  
    }
   sim_exit();
 }
@@ -112,3 +105,24 @@ int main(int argc,char *argv[]) {
   //   top->rom_data_id = 0x00100073;step_and_dump_wave();
   //   top->clk = 1; step_and_dump_wave();
   //   top->clk = 0; step_and_dump_wave();
+
+
+
+  //    if(top->rom_pc == 0x80000004){
+//      printf("rom_data_id = 0x%08x\n",top->rom_data_id);
+//    }
+//     if(top->rom_pc == 0x80000008){
+//      printf("rom_data_id = 0x%08x\n",top->rom_data_id);
+//    }
+//     if(top->rom_pc == 0x8000000c){
+//      printf("rom_data_id = 0x%08x\n",top->rom_data_id);
+//    }
+//     if(top->rom_pc == 0x80000010){
+//      printf("rom_data_id = 0x%08x\n",top->rom_data_id);
+//    }
+//    if(top->rom_pc == 0x80000014) {
+//     printf("Simulation exit at pc=0x%08x\n", top->rom_pc);
+//    // sim_exit();
+// }
+//    printf("[DEBUG] rom_pc = 0x%08x\n", top->rom_pc);
+//    printf("[DEBUG] rom_data_id = 0x%08x\n", top->rom_data_id);

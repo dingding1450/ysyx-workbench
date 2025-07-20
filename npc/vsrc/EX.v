@@ -20,7 +20,14 @@ assign wdata_i = add ?rs1_i + rs2_i:
                  jal ?link_i:
 				 32'h0;
 assign wd_o_i = wreg_i?wd_i:5'h0;
-
+always @(*) begin
+	if(jal)begin
+		$display("======= EX Debug ======");
+		$display("  wdata_i  = 0x%08x",wdata_i);
+		$display("  wd_o_i   = %b",wd_o_i);
+		$display("=======================");
+	end
+end
 
 endmodule
 

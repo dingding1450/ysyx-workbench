@@ -75,6 +75,10 @@ assign imm_j_sext = {{12{inst_id[31]}},  // imm[20]
                           inst_id[30:21],     // imm[10:1]
                           1'b0};              // imm[0]
 
+//这是我的的一个的操作，进行jalr的指令单独列出来,他是寄存器的加减
+wire [31:0] imm_jalr;
+wire [31:0] imm_target_jalr;
+assign  imm_target_jalr =(regfile1_data_i + imm_sext )&~1;
 
 assign regfile1_addr_o = rs1;
 assign regfile2_addr_o = rs2;
@@ -109,10 +113,10 @@ wire inst_jal;
 wire [31:0] jump_target_id;
 wire      jump_en_d;
 assign   inst_jal = op_6_0_d[7'h6f];
-assign  jump_target_id = pc_id + imm_j_sext;
-assign  jump_en_d      = inst_jal;
-
-
+assign  jump_target_id = inst_jal?pc_id + imm_j_sext:
+                         inst_jalr?imm_target_jalr:
+						 32'h0;
+assign  jump_en_d      = inst_jal | inst_jalr;
 
 //针对jalr指令
 wire inst_jalr;
@@ -140,15 +144,15 @@ assign rs1_id  =inst_auipc ? pc_id:
 
 //来选择控制信号（立即数）采用这种形式
 assign rs2_id = inst_addi  ?  imm_sext:
-                (inst_auipc || inst_lui) ?  imm_31_12_shift:
+                (inst_auipc | inst_lui) ?  imm_31_12_shift:
                 regfile2_data_i;
     
-  assign alu_op[0] = inst_addi || inst_auipc || inst_lui;
-  assign alu_op[1] = inst_jal || inst_jalr;
-  assign wreg_id = inst_addi || inst_auipc || inst_lui;
+  assign alu_op[0] = inst_addi | inst_auipc | inst_lui;
+  assign alu_op[1] = inst_jal | inst_jalr;
+  assign wreg_id = inst_addi | inst_auipc | inst_lui | inst_jal | inst_jalr;
 
   wire [31:0] link_id;
-  assign link_id = pc_id + 32'd4;
+  assign link_id = pc_id + 4;
   assign link_id_o = link_id;   
 
 
@@ -159,6 +163,29 @@ assign rs2_id = inst_addi  ?  imm_sext:
 assign wd_id = rd;
 assign jump_en_id = jump_en_d;
 assign jump_target_o = jump_target_id;
+
+// 放在 ID 模块最后，endmodule 之前(bug调疯了)
+always @(*) begin
+  if (jump_en_d) begin
+    $display("===== ID Jump Debug =====");
+    $display("  PC_ID          = 0x%08h", pc_id);
+    $display("  INST_ID        = 0x%08h", inst_id);
+    $display("  opcode[6:0]    = %b", inst_id[6:0]);
+    $display("  funct3[14:12]  = %b", inst_id[14:12]);
+    $display("  op25_31[31:25] = %b", inst_id[31:25]);
+    $display("  inst_jal       = %b", inst_jal);
+    $display("  inst_jalr      = %b", inst_jalr);
+    $display("  imm_j_sext     = 0x%08h", imm_j_sext);
+    $display("  imm_target_jalr= 0x%08h", imm_target_jalr);
+    $display("重点: jump_target_id = 0x%08h", jump_target_id);
+	$display("  wreg_id        = %b",wreg_id);
+	$display("  wd_id          = %b",wd_id);
+	$display("  alu_op         = %b",alu_op);
+	$display("  jump_en_d      = %b",jump_en_d); 
+    $display("============================");
+  end
+end
+
 
 
 endmodule

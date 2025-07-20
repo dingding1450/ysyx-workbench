@@ -12,7 +12,7 @@ module top(
 
 //第一个模块例化关于pc
 wire [31:0] pc;
-wire [31:0] jum_target_o;
+wire [31:0] jump_target_o;
 wire jump_en_id;
 pc u_pc(
     .clk(clk),
@@ -31,14 +31,22 @@ assign rom_pc = pc;
 wire [31:0] IF_pc;
 wire [31:0] IF_inst;
 
-rom_IF_ID u_rom_IF_ID(
-    .clk(clk),
-    .rst(rst),
-    .if_pc(pc),
-    .if_inst(rom_data_id),
-    .id_pc(IF_pc),
-    .id_inst(IF_inst)
-);
+// rom_IF_ID u_rom_IF_ID(
+//     .clk(clk),
+//     .rst(rst),
+//     .if_pc(pc),
+//     .if_inst(rom_data_id),
+//     .id_pc(IF_pc),
+//     .id_inst(IF_inst)
+// );
+
+wire [31:0] IF_pc;
+wire [31:0] IF_inst;
+
+assign IF_pc   = pc;
+assign IF_inst = rom_data_id;
+
+
 
 //链接译码的输入和输出 以及寄存器的输入
 wire [31:0] rs1_id_o;
@@ -49,7 +57,8 @@ wire wreg_id;
 wire [4:0] wd_id_o;
 wire [4:0] wd_id_output;
 wire jump_en_id;
-wire [31:0] jump_target_o;
+//wire [31:0] jump_target_o;
+wire [31:0] link_id_singal;
 
 ID u_ID(
     .clk(clk),
@@ -63,15 +72,16 @@ ID u_ID(
     .wd_id(wd_id_o),
     .regfile1_addr_o(raddr1_o),
     .regfile2_addr_o(raddr2_o),
-	.jump_en_id(jump_en),
-	.jump_target_o(jum_target),
-	.alu_op(alu_op_io)
+	.jump_en_id(jump_en_id),
+	.jump_target_o(jump_target_o),
+	.alu_op(alu_op_io),
+	.link_id_o(link_id_singal)
 );
 
 //关于执行的模块
 wire [31:0] link_i_o;
 wire [31:0] wd_result;
-wire alu_op_io;
+wire [1:0]  alu_op_io;
 EX u_EX(
     .rs1_i(rs1_id_o),
     .rs2_i(rs2_id_o),

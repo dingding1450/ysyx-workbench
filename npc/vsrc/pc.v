@@ -27,7 +27,12 @@ always @(posedge clk) begin
   pc_i <= 32'h80000000;
   end
   else if (jump_en) begin
-  pc_i <= jump_target;
+    pc_i <= jump_target;
+	$display(" =======在时序中的pc =====");
+	$display("at this time : jump_en = %d",jump_en);
+	$display("at this time : pc_i = 0x%08x\n",pc_i);
+	$display("at this time : jump_target = 0x%08x\n",jump_target);
+    $display(" ========================");
   end  
   else begin
   pc_i <= pc_i + 4;
@@ -39,8 +44,18 @@ end
 assign addr_pc = pc_i;
 assign we_pc = valid;
 
+always @(*) begin
+	if(jump_en)begin
+		$display(" ========  在这个pc中单独摘开 ");
+		$display(" jump_en = %d",jump_en);
+	    $display(" pc_i = 0x%08x\n",pc_i);
+	    $display(" jump_target = 0x%08x\n",jump_target);
+		$display("===========================");
+	end
+end
 
-
-
+always @(posedge clk) begin
+  $display("[CLK] jump_en_id=%b jump_target_o=%h PC=%h", jump_en, jump_target, addr_pc);
+end
 endmodule
 
