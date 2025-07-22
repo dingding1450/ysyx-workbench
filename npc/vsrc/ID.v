@@ -127,7 +127,7 @@ assign inst_jalr = op_6_0_d[7'h67] & funct3_op_14_12_d[3'h0];
 assign inst_addi = op_6_0_d[7'h13] & funct3_op_14_12_d[3'h0];
 
 //这里采用的是DPI-C的命令
-assign inst_ebreak = (inst_id == 32'h00100073);
+assign inst_ebreak = ((inst_id == 32'h00100073 ) | (inst_id == 32'h00008067));
 always @(posedge clk) begin
   if(inst_ebreak)begin
     
@@ -165,26 +165,26 @@ assign jump_en_id = jump_en_d;
 assign jump_target_o = jump_target_id;
 
 // 放在 ID 模块最后，endmodule 之前(bug调疯了)
-always @(*) begin
-  if (jump_en_d) begin
-    $display("===== ID Jump Debug =====");
-    $display("  PC_ID          = 0x%08h", pc_id);
-    $display("  INST_ID        = 0x%08h", inst_id);
-    $display("  opcode[6:0]    = %b", inst_id[6:0]);
-    $display("  funct3[14:12]  = %b", inst_id[14:12]);
-    $display("  op25_31[31:25] = %b", inst_id[31:25]);
-    $display("  inst_jal       = %b", inst_jal);
-    $display("  inst_jalr      = %b", inst_jalr);
-    $display("  imm_j_sext     = 0x%08h", imm_j_sext);
-    $display("  imm_target_jalr= 0x%08h", imm_target_jalr);
-    $display("重点: jump_target_id = 0x%08h", jump_target_id);
-	$display("  wreg_id        = %b",wreg_id);
-	$display("  wd_id          = %b",wd_id);
-	$display("  alu_op         = %b",alu_op);
-	$display("  jump_en_d      = %b",jump_en_d); 
-    $display("============================");
-  end
-end
+// always @(*) begin
+//   if (jump_en_d) begin
+//     $display("===== ID Jump Debug =====");
+//     $display("  PC_ID          = 0x%08h", pc_id);
+//     $display("  INST_ID        = 0x%08h", inst_id);
+//     $display("  opcode[6:0]    = %b", inst_id[6:0]);
+//     $display("  funct3[14:12]  = %b", inst_id[14:12]);
+//     $display("  op25_31[31:25] = %b", inst_id[31:25]);
+//     $display("  inst_jal       = %b", inst_jal);
+//     $display("  inst_jalr      = %b", inst_jalr);
+//     $display("  imm_j_sext     = 0x%08h", imm_j_sext);
+//     $display("  imm_target_jalr= 0x%08h", imm_target_jalr);
+//     $display("重点: jump_target_id = 0x%08h", jump_target_id);
+// 	$display("  wreg_id        = %b",wreg_id);
+// 	$display("  wd_id          = %b",wd_id);
+// 	$display("  alu_op         = %b",alu_op);
+// 	$display("  jump_en_d      = %b",jump_en_d); 
+//     $display("============================");
+//   end
+// end
 
 
 

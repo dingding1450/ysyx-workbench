@@ -79,7 +79,7 @@ ID u_ID(
 );
 
 //关于执行的模块
-wire [31:0] link_i_o;
+//wire [31:0] link_i_o;
 wire [31:0] wd_result;
 wire [1:0]  alu_op_io;
 EX u_EX(
@@ -89,7 +89,7 @@ EX u_EX(
     .wd_i(wd_id_o),
     .wdata_i(wd_result),
     .wd_o_i(wd_id_output),
-	.link_i(link_i_o),
+	.link_i(link_id_singal),
 	.alu_op_i(alu_op_io)
 
 );

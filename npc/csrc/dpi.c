@@ -19,7 +19,7 @@ extern "C" inline uint8_t* guest_to_host(uint64_t paddr) {
 }
 extern "C" long load_img(const char *img_file){
   if (img_file == NULL) {
-    
+
     return 4096; // built-in image size
   }
 
@@ -31,11 +31,11 @@ extern "C" long load_img(const char *img_file){
 
   fseek(fp, 0, SEEK_END);
   long size = ftell(fp);
- 
- 
+
+
   fseek(fp, 0, SEEK_SET);
   int ret = fread(guest_to_host(RESET_VECTOR), size, 1, fp);
-  
+
 
   fclose(fp);
   return size;
@@ -45,15 +45,15 @@ extern "C" long load_img(const char *img_file){
 extern "C" uint32_t pmem_read(uint32_t addr){
     assert(addr >= CONFIG_MBASE && addr < CONFIG_MBASE + 128 * 1024 * 1024);
     return  *(uint32_t *)( guest_to_host( addr));
-   
+
 }
 
 extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata){
-      
+
     uint32_t *d = (uint32_t *)guest_to_host(addr);
      *d = wdata;
 
-   return *d;  
+   return *d;
 }
 
 

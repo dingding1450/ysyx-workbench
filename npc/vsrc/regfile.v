@@ -24,5 +24,9 @@ end
 assign rdata1 = (raddr1 == 5'b0) ?  32'h0: RX[raddr1] ;
 assign rdata2 = (raddr2 == 5'b0) ?  32'h0: RX[raddr2] ;
 
+export "DPI-C" function gpr;
+function int gpr(input int index);
+     gpr = RX[index];
+endfunction
 
 endmodule

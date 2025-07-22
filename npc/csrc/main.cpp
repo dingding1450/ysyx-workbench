@@ -1,12 +1,23 @@
 #include "verilated.h"
 #include "verilated_vcd_c.h"
 #include "Vtop.h"
+#include "mylog.h"
+#include "Vtop__Dpi.h"
+#include "svdpi.h"
 
 extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata);
 extern "C" void pmem_init();
 extern "C" uint32_t pmem_read(uint32_t addr);
 extern "C" long load_img(const char *img_file);
 
+static svScope gpr_scope;//把得到的位置存储在我的位置
+void init_dpi_scope() {
+  // 这里的名字要改成你的 regfile 在顶层里的层次名
+  gpr_scope = svGetScopeFromName("TOP.top.u_regfile");//得到我要操作的位置
+  if (!gpr_scope) {
+    printf("ERROR: Cannot find regfile scope!\n");
+  }
+}
 
 
 VerilatedContext* contextp = NULL;
@@ -45,10 +56,29 @@ void sim_exit(){
   tfp->close();
 }
 
+//现在是sv->main.cpp,需要判断这个
+extern "C" int gpr(int index);
+void isa_display(){
+   const char *regs[] = {
+  "$0", "ra", "sp", "gp", "tp", "t0", "t1", "t2",
+  "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5",
+  "a6", "a7", "s2", "s3", "s4", "s5", "s6", "s7",
+  "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6"
+};//借用nemu字符串变量，类型为const char *类型
+	 svSetScope(gpr_scope);//操作使用我的svscope
+	 for(int i = 0;i<32;i++){
+		printf("%s \t 0x%08x\t\n",regs[i], gpr(i));
+		step_and_dump_wave();
+	 }
+}
 
-extern "C" void exit_erbreak(){  
-    printf("pc==erbreak");
-    sim_exit();
+
+
+extern "C" void exit_erbreak(){
+    printf("pc==erbreak\n");
+	Log(" NPC : pc = 0x%08x  inst_id = 0x%08x " , top->rom_pc,top->rom_data_id);
+     isa_display();
+	sim_exit();
     exit(0);
 }
 
@@ -57,54 +87,50 @@ int main(int argc,char *argv[]) {
    pmem_init();
    if(argc < 2){
 	   printf("Usage: %s <image>\n", argv[0]);
-       return 1; 
+       return 1;
    }
    load_img(argv[1]);//还需要添加makefile(要不搞一个识别的功能)
    printf("[load_img] loaded  bytes from %s\n",argv[1]);
-
+   //init_dpi_scope();
   sim_init();
+   init_dpi_scope();
     //top->rom_pc = 0x80000000;
    top->rst = 1;
    top->clk = 0; step_and_dump_wave(); // 先打一拍低电平
    top->clk = 1; step_and_dump_wave(); // 上升沿时 rst=1，pc_i 被复位到 0x80000000
    top->rst = 0; // 取消复位
-   printf("起始的pc = 0x%08x\n",top->rom_pc); 
-   while(1){
+    isa_display();
+   printf("起始的pc = 0x%08x\n",top->rom_pc);
+//    while(1){
+   
+//    top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
+//   // isa_display();
+//    top->clk = 1; step_and_dump_wave();
+//    top->clk = 0; step_and_dump_wave();
 
-	printf("[DEBUG] rom_pc = 0x%08x rom_data_id = 0x%08x\n", top->rom_pc, top->rom_data_id); 
-   top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
-//    if(top->rom_pc == 0x8000002c){
-// 	  printf("[DEBUG] rom_pc = 0x%08x rom_data_id = 0x%08x\n", top->rom_pc, top->rom_data_id);
-// 	  exit(1);
 //    }
-   //printf("2:[DEBUG] rom_pc = 0x%08x rom_data_id = 0x%08x\n", top->rom_pc, top->rom_data_id);
-   top->clk = 1; step_and_dump_wave();
-   top->clk = 0; step_and_dump_wave();
-   if(top->rom_pc == 0x80000014){
-	  printf("[DEBUG] rom_pc = 0x%08x rom_data_id = 0x%08x\n", top->rom_pc, top->rom_data_id);
-	  //exit(1);
-   }
   
-   }
+  while(1){
+	int i = 0;
+	printf("请输入数字= ");
+	if(scanf("%d",&i) == 1){
+       top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
+       printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc,top->rom_data_id); 
+       top->clk = 1; step_and_dump_wave();
+       top->clk = 0; step_and_dump_wave();
+
+	}else{
+		printf("Please input again\n");
+	}
+
+	
+  }
+
+
   sim_exit();
 }
 
-//   top->rom_pc = 0x80000000;top->rom_data_id = 0b00000000001000010000001000010011;step_and_dump_wave();
-    
-  //   top->clk = 0;step_and_dump_wave();
-    
-  //   top-> clk = 1;step_and_dump_wave();
-  //   top-> clk = 0; step_and_dump_wave();
 
-  // // 第二条指令: addi x5, x4, 2
-  //   //top->rom_pc = 0x80000004;
-  //   top->rom_data_id =  0x00320293;step_and_dump_wave();
-  //   top->clk = 1; step_and_dump_wave();
-  //   top->clk = 0; step_and_dump_wave();
-
-  //   top->rom_data_id = 0x00100073;step_and_dump_wave();
-  //   top->clk = 1; step_and_dump_wave();
-  //   top->clk = 0; step_and_dump_wave();
 
 
 
