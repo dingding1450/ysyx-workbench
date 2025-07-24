@@ -4,6 +4,7 @@
 #include "mylog.h"
 #include "Vtop__Dpi.h"
 #include "svdpi.h"
+#include <cstring>
 
 extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata);
 extern "C" void pmem_init();
@@ -56,6 +57,44 @@ void sim_exit(){
   tfp->close();
 }
 
+//实现那个扫描内存
+void memcopy(){
+	char i[10];
+	printf("这里为扫描内存请输入：");
+	if(scanf("%9s",i) != 1 ){
+		printf("实现扫描内存的时候的错误");
+	}else{
+		if(strcmp(i,"x" ) == 0){
+           int count = 0;
+		   if(scanf("%d",&count) != 1){
+              printf("扫描内存的返回值错误");
+		   }
+          for(int j = 0;j<count;j++){
+			top->rom_data_id = pmem_read(0x80000000+j*4);
+			printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc+j*4,top->rom_data_id); 
+		  }
+		}else{
+// 			   while(1){
+// 	   top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
+//        top->clk = 1; step_and_dump_wave();
+//        top->clk = 0; step_and_dump_wave();
+
+	
+// }       
+         printf("进行下一步\n");
+		}
+	}
+}
+//进行运行
+void c_run(){
+	   while(1){
+	   top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
+       top->clk = 1; step_and_dump_wave();
+       top->clk = 0; step_and_dump_wave();
+
+	
+}
+}
 //现在是sv->main.cpp,需要判断这个
 extern "C" int gpr(int index);
 void isa_display(){
@@ -66,6 +105,7 @@ void isa_display(){
   "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6"
 };//借用nemu字符串变量，类型为const char *类型
 	 svSetScope(gpr_scope);//操作使用我的svscope
+	 printf("打印寄存器的值\n");
 	 for(int i = 0;i<32;i++){
 		printf("%s \t 0x%08x\t\n",regs[i], gpr(i));
 		step_and_dump_wave();
@@ -101,34 +141,63 @@ int main(int argc,char *argv[]) {
    top->rst = 0; // 取消复位
     isa_display();
    printf("起始的pc = 0x%08x\n",top->rom_pc);
-//    while(1){
-   
-//    top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
-//   // isa_display();
-//    top->clk = 1; step_and_dump_wave();
-//    top->clk = 0; step_and_dump_wave();
+   memcopy();//这个是内存
 
-//    }
+   //开始进行
+  char str[10] ;
+  printf("请输入你是要的运行模式NPC="); 
+  if(scanf("%9s",str) != 1){
+	printf("在114行scanf没有返回值,报错");
+  }
   
+  if(strcmp(str,"si") == 0){
   while(1){
 	int i = 0;
 	printf("请输入数字= ");
-	if(scanf("%d",&i) == 1){
+	if(scanf("%d",&i) != 1){
+       printf("在单步执行后sacnf的返回值出现错误");
+	}
+	if(i == 1){
        top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
-       printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc,top->rom_data_id); 
        top->clk = 1; step_and_dump_wave();
        top->clk = 0; step_and_dump_wave();
-
+       printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc,top->rom_data_id);  	 
 	}else{
 		printf("Please input again\n");
-	}
+		//清空缓存区
+		 int ch;
+		 while ((ch = getchar()) != '\n' && ch != EOF);
+        //不停地使用getchar()获取缓冲中字符，直到获取的c是“\n”或文件结尾符EOF为止
+		}
 
 	
   }
+  }else{
+	  printf("NPC进行全部运行模式\n");
+      c_run();
+	
 
+  
 
   sim_exit();
 }
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
