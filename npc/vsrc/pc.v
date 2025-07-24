@@ -44,6 +44,8 @@ end
 assign addr_pc = pc_i;
 assign we_pc = valid;
 
+
+
 /*
 always @(*) begin
 	if(jump_en)begin
