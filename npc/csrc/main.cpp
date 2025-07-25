@@ -130,13 +130,14 @@ int main(int argc,char *argv[]) {
 
    pmem_init();
    init_disasm();
-   if(argc < 2){
+   if(argc < 3){
 	   printf("Usage: %s <image>\n", argv[0]);
        return 1;
    }
    load_img(argv[1]);//还需要添加makefile(要不搞一个识别的功能)
-   ftrace_load_elf("/home/ding/ysyx-workbench/am-kernels/tests/cpu-tests/build/dummy-riscv32e-npc.elf"); // 加入这句
-   printf("[load_img] loaded  bytes from %s\n",argv[1]);
+    //ftrace_load_elf("/home/ding/ysyx-workbench/am-kernels/tests/cpu-tests/build/dummy-riscv32e-npc.elf"); // 加入这句
+    ftrace_load_elf(argv[2]); 
+	printf("[load_img] loaded  bytes from %s\n",argv[1]);
    //init_dpi_scope();
   sim_init();
    init_dpi_scope();

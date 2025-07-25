@@ -33,7 +33,7 @@ image: image-dep
 # 这个目标目前只是一个占位符，需要添加实际运行模拟器的命令
 NPC_HOME ?=   
 run: insert-arg
-	$(MAKE) -C $(NPC_HOME) ISA=$(ISA) run IMG=$(abspath $(IMAGE)).bin $(ARGS)
+	$(MAKE) -C $(NPC_HOME) ISA=$(ISA) run IMG=$(abspath $(IMAGE)).bin ELF=$(abspath $(IMAGE)).elf $(ARGS)
 
 
 

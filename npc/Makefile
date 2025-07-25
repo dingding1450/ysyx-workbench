@@ -48,7 +48,7 @@ all: default
 #IMG = $(abspath $(IMAGE)).bin
 run: $(BIN) 
 #	@$^
-	@$(BIN) $(IMG)
+	@$(BIN) $(IMG) $(ELF)
 
 clean:
 	rm -rf $(BUILD_DIR)
