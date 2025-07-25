@@ -20,7 +20,16 @@ $(shell mkdir -p $(BUILD_DIR))
 VSRCS = $(shell find $(abspath ./vsrc) -name "*.v")
 CSRCS = $(shell find $(abspath ./csrc) -name "*.c" -or -name "*.cc" -or -name "*.cpp")
 
-
+CONFIG_ITRACE = y
+ifeq ($(CONFIG_ITRACE),)
+SRCS-BLACKLIST-y += csrc/disasm.c
+else
+LIBCAPSTONE = tools/capstone/repo/libcapstone.so.5
+CFLAGS += -I tools/capstone/repo/include
+csrc/disasm.c: $(LIBCAPSTONE)
+$(LIBCAPSTONE):
+	$(MAKE) -C tools/capstone
+endif
 
 
 # rules for verilator

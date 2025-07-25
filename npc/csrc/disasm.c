@@ -16,9 +16,12 @@ extern "C" void init_disasm() {
    // 动态加载Capstone共享库
   // "tools/capstone/repo/libcapstone.so.5"是库文件路径
   // RTLD_LAZY表示延迟绑定，符号解析会在第一次使用时进行
-  dl_handle = dlopen("tools/capstone/repo/libcapstone.so.5", RTLD_LAZY);
-
-  // 断言确保库加载成功，如果失败则终止程序
+  dl_handle = dlopen("tools/capstone/libcapstone.so.6", RTLD_LAZY);
+  if (!dl_handle) {
+  fprintf(stderr, "dlopen failed: %s\n", dlerror());
+  exit(1);
+}
+  //断言确保库加载成功，如果失败则终止程序
   assert(dl_handle);
 
   // 声明一个函数指针，类型与Capstone的cs_open函数相同
@@ -50,7 +53,7 @@ extern "C" void init_disasm() {
 
 }
 
-void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte) {
+extern "C" void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte) {
       // 用于存储反汇编结果的指针
 	cs_insn *insn;
 

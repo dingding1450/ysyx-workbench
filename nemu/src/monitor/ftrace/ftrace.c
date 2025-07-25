@@ -32,7 +32,7 @@ void load_symtab(FILE *fp,Elf32_Ehdr *eh){
   int sym_idx = -1, str_idx = -1;
   for(int i = 0;i<eh->e_shnum;i++){
     if(sh[i].sh_type == SHT_SYMTAB){
-      sym_idx = i;
+      sym_idx = i;//找到索引的位置
     }else if(sh[i].sh_type == SHT_STRTAB && i != eh->e_shstrndx){
       str_idx = i;//排除shstrtab
     }
@@ -41,7 +41,7 @@ void load_symtab(FILE *fp,Elf32_Ehdr *eh){
     printf("no sy or str\n");
     exit(1);
   }
-  //
+  //把刚才的直接存进去，不用来回掉用
   Elf32_Shdr symhdr = sh[sym_idx];
   Elf32_Shdr strhdr = sh[str_idx];
 
@@ -70,6 +70,13 @@ void load_symtab(FILE *fp,Elf32_Ehdr *eh){
    funcs[func_cnt].start = s.st_value;
    funcs[func_cnt].end = s.st_value + s.st_size;
    strncpy(funcs[func_cnt].name, strtab + s.st_name, 63);
+   /*
+     把函数的名字字符串拷贝到自己的数组中。
+     s.st_name = 这个符号的名字在 .strtab 中的 偏移量
+    strtab + s.st_name = .strtab 起始地址加上偏移(这个偏移也是以起始位界线的) = 实际名字的首地址
+    strncpy(..., ..., 63) = 拷贝最多 63 个字符到 funcs[func_cnt].name
+    保证不溢出（name[64] 最后一个留给 \0）
+   */
    func_cnt++;
    if(func_cnt > MAX_FUNCS)break;
 

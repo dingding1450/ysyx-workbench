@@ -4,7 +4,11 @@
 #include "mylog.h"
 #include "Vtop__Dpi.h"
 #include "svdpi.h"
+#include <cstdint>
 #include <cstring>
+#include "disasm.h"
+#include "ftrace/ftrace.h"
+
 
 extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata);
 extern "C" void pmem_init();
@@ -88,7 +92,7 @@ void memcopy(){
 //进行运行
 void c_run(){
 	   while(1){
-	   top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
+	   top->rom_data_id= pmem_read( top->rom_pc);ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id); step_and_dump_wave();
        top->clk = 1; step_and_dump_wave();
        top->clk = 0; step_and_dump_wave();
 
@@ -125,11 +129,13 @@ extern "C" void exit_erbreak(){
 int main(int argc,char *argv[]) {
 
    pmem_init();
+   init_disasm();
    if(argc < 2){
 	   printf("Usage: %s <image>\n", argv[0]);
        return 1;
    }
    load_img(argv[1]);//还需要添加makefile(要不搞一个识别的功能)
+   ftrace_load_elf("/home/ding/ysyx-workbench/am-kernels/tests/cpu-tests/build/dummy-riscv32e-npc.elf"); // 加入这句
    printf("[load_img] loaded  bytes from %s\n",argv[1]);
    //init_dpi_scope();
   sim_init();
@@ -159,9 +165,15 @@ int main(int argc,char *argv[]) {
 	}
 	if(i == 1){
        top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
+
+	    char buf[120];
+	    disassemble(buf,sizeof(buf), top->rom_pc, (uint8_t *)&(top->rom_data_id), 4); 
+	    printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t 反汇编的结果：%s\n",top->rom_pc,top->rom_data_id,buf);	
+		ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id);
        top->clk = 1; step_and_dump_wave();
        top->clk = 0; step_and_dump_wave();
-       printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc,top->rom_data_id);  	 
+      // printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc,top->rom_data_id);
+	   	 
 	}else{
 		printf("Please input again\n");
 		//清空缓存区
