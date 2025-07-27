@@ -8,12 +8,12 @@
 #include <cstring>
 #include "disasm.h"
 #include "ftrace/ftrace.h"
-
-
-extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata);
-extern "C" void pmem_init();
-extern "C" uint32_t pmem_read(uint32_t addr);
-extern "C" long load_img(const char *img_file);
+#include <dlfcn.h>
+#include "dpi.h"
+// extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata);
+// extern "C" void pmem_init();
+// extern "C" uint32_t pmem_read(uint32_t addr);
+// extern "C" long load_img(const char *img_file);
 
 static svScope gpr_scope;//把得到的位置存储在我的位置
 void init_dpi_scope() {
@@ -89,16 +89,17 @@ void memcopy(){
 		}
 	}
 }
-//进行运行
-void c_run(){
-	   while(1){
-	   top->rom_data_id= pmem_read( top->rom_pc);ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id); step_and_dump_wave();
-       top->clk = 1; step_and_dump_wave();
-       top->clk = 0; step_and_dump_wave();
+// //进行运行
+// void c_run(){
+// 	   while(1){
+	   
+// 	   top->rom_data_id= pmem_read( top->rom_pc);ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id); step_and_dump_wave();
+//        top->clk = 1; step_and_dump_wave();
+//        top->clk = 0; step_and_dump_wave();
 
 	
-}
-}
+// }
+// }
 //现在是sv->main.cpp,需要判断这个
 extern "C" int gpr(int index);
 void isa_display(){
@@ -126,6 +127,97 @@ extern "C" void exit_erbreak(){
     exit(0);
 }
 
+//我来实现一下difftest放在我的main.cpp文件中
+
+void (*ref_difftest_memcpy)(uint32_t addr, void *buf, size_t n, bool direction) = NULL;
+void (*ref_difftest_regcpy)(void *dut, bool direction) = NULL;
+void (*ref_difftest_exec)(uint64_t n) = NULL;
+//void (*ref_difftest_raise_intr)(uint64_t NO) = NULL;
+
+typedef struct{
+   //uint32_t pc;
+   uint32_t gpr[32]; 
+   int32_t pc;
+}cpu_state;
+ 
+static cpu_state cpu_npc;
+void sync_npc_cpu() {
+	svSetScope(gpr_scope); 
+    for(int i = 0; i < 32; i++){
+       cpu_npc.gpr[i] = gpr(i);
+    }
+    cpu_npc.pc = top->rom_pc;
+}
+void init_difftest(const char *ref_so_file){
+	void *handle;
+    handle = dlopen(ref_so_file, RTLD_LAZY);
+    assert(handle);
+	//void (*) (参数列表) 表示 指向某种函数的指针
+    ref_difftest_memcpy = (void (*)(uint32_t,void*,size_t,bool))dlsym(handle, "difftest_memcpy");
+    assert(ref_difftest_memcpy);
+
+    ref_difftest_regcpy = (void (*) (void *,bool))dlsym(handle, "difftest_regcpy");
+    assert(ref_difftest_regcpy);
+
+    ref_difftest_exec = (void (*)(uint64_t))dlsym(handle, "difftest_exec");
+    assert(ref_difftest_exec);
+   //初始化
+    void (*ref_difftest_init)(int) = (void(*)(int))dlsym(handle, "difftest_init");
+    assert(ref_difftest_init);
+    ref_difftest_init(0);
+
+   //同步内存和寄存器
+//    ref_difftest_memcpy(0x80000000,guest_to_host(0x80000000),4,false);
+//    ref_difftest_regcpy(&cpu_npc ,false);
+}
+
+void difftest_step(){
+	//  init_dpi_scope() ;
+	//  svSetScope(gpr_scope);//操作使用我的svscope
+	//top->rom_pc = 0x80000000;
+	 top->rom_data_id = pmem_read(top->rom_pc); 
+    step_and_dump_wave();
+
+    top->clk = 1; step_and_dump_wave();
+    top->clk = 0; step_and_dump_wave();
+    sync_npc_cpu();
+	  ref_difftest_regcpy(&cpu_npc, false);//npc->nemu 
+	ref_difftest_exec(1);
+    
+	cpu_state nemu_npc;
+	ref_difftest_regcpy(&nemu_npc,true);
+
+    	
+	for(int i =0;i<32;i++){
+			svSetScope(gpr_scope); 
+		if(cpu_npc.gpr[i] != nemu_npc.gpr[i]){
+			printf("差分测试 寄存器error\n NPC= 0x%08x\n, NEMU = 0x%08x\n",cpu_npc.gpr[i],nemu_npc.gpr[i]);
+		}
+		if(cpu_npc.pc !=nemu_npc.pc){
+			printf("差分测试 PC值error\n NPC_PC= 0x%08x\n, NEMU_PC = 0x%08x\n",cpu_npc.pc,nemu_npc.pc);
+		}
+	}
+         
+    //printf("difftest:无错");
+
+    }
+
+
+void c_run(){
+	   while(1){
+	    difftest_step();
+	   top->rom_data_id= pmem_read( top->rom_pc);ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id); step_and_dump_wave();
+       top->clk = 1; step_and_dump_wave();
+       top->clk = 0; step_and_dump_wave();
+
+	
+}
+}
+
+
+
+
+
 int main(int argc,char *argv[]) {
 
    pmem_init();
@@ -134,18 +226,32 @@ int main(int argc,char *argv[]) {
 	   printf("Usage: %s <image>\n", argv[0]);
        return 1;
    }
-   load_img(argv[1]);//还需要添加makefile(要不搞一个识别的功能)
-    //ftrace_load_elf("/home/ding/ysyx-workbench/am-kernels/tests/cpu-tests/build/dummy-riscv32e-npc.elf"); // 加入这句
+
+  
+   long img_size = load_img(argv[1]);//获取大小
+
+//    init_difftest("/home/ding/ysyx-workbench/nemu/build/riscv32-nemu-interpreter-so");
+//    ref_difftest_memcpy(0x80000000,guest_to_host(0x80000000),img_size,false);
+//    ref_difftest_regcpy(&cpu_npc ,false);
+   
     ftrace_load_elf(argv[2]); 
 	printf("[load_img] loaded  bytes from %s\n",argv[1]);
    //init_dpi_scope();
-  sim_init();
+   sim_init();
    init_dpi_scope();
+  
+   init_difftest("/home/ding/ysyx-workbench/nemu/build/riscv32-nemu-interpreter-so");
+   ref_difftest_memcpy(0x80000000,guest_to_host(0x80000000),img_size,false);//npc->nemu
+   ref_difftest_regcpy(&cpu_npc ,false);
     //top->rom_pc = 0x80000000;
    top->rst = 1;
    top->clk = 0; step_and_dump_wave(); // 先打一拍低电平
    top->clk = 1; step_and_dump_wave(); // 上升沿时 rst=1，pc_i 被复位到 0x80000000
    top->rst = 0; // 取消复位
+   printf("起始的pc = 0x%08x\n",top->rom_pc);
+   sync_npc_cpu();
+   ref_difftest_regcpy(&cpu_npc, false);
+
     isa_display();
    printf("起始的pc = 0x%08x\n",top->rom_pc);
    memcopy();//这个是内存
@@ -165,6 +271,7 @@ int main(int argc,char *argv[]) {
        printf("在单步执行后sacnf的返回值出现错误");
 	}
 	if(i == 1){
+		difftest_step();
        top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
 
 	    char buf[120];
@@ -188,9 +295,7 @@ int main(int argc,char *argv[]) {
   }else{
 	  printf("NPC进行全部运行模式\n");
       c_run();
-	
-
-  
+ 
 
   sim_exit();
 }
@@ -203,34 +308,3 @@ int main(int argc,char *argv[]) {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-  //    if(top->rom_pc == 0x80000004){
-//      printf("rom_data_id = 0x%08x\n",top->rom_data_id);
-//    }
-//     if(top->rom_pc == 0x80000008){
-//      printf("rom_data_id = 0x%08x\n",top->rom_data_id);
-//    }
-//     if(top->rom_pc == 0x8000000c){
-//      printf("rom_data_id = 0x%08x\n",top->rom_data_id);
-//    }
-//     if(top->rom_pc == 0x80000010){
-//      printf("rom_data_id = 0x%08x\n",top->rom_data_id);
-//    }
-//    if(top->rom_pc == 0x80000014) {
-//     printf("Simulation exit at pc=0x%08x\n", top->rom_pc);
-//    // sim_exit();
-// }
-//    printf("[DEBUG] rom_pc = 0x%08x\n", top->rom_pc);
-//    printf("[DEBUG] rom_data_id = 0x%08x\n", top->rom_data_id);

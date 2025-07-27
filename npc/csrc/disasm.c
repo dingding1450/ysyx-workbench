@@ -3,13 +3,13 @@
 #include <dlfcn.h>          // 动态链接库相关函数
 #include <capstone/capstone.h>  // Capstone反汇编框架头文件
 #include <cstdio>
-
+#include "disasm.h"
 static size_t (*cs_disasm_dl)(csh handle, const uint8_t *code,
     size_t code_size, uint64_t address, size_t count, cs_insn **insn);
 static void (*cs_free_dl)(cs_insn *insn, size_t count);
 static csh handle; // capstone 句柄
 // 初始化 capstone，必须在使用 disassembler) 之前调用
-extern "C" void init_disasm() {
+ void init_disasm() {
   // 用于存储动态库加载后的句柄
   void *dl_handle;
 
@@ -53,7 +53,7 @@ extern "C" void init_disasm() {
 
 }
 
-extern "C" void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte) {
+void disassemble(char *str, int size, uint64_t pc, uint8_t *code, int nbyte) {
       // 用于存储反汇编结果的指针
 	cs_insn *insn;
 

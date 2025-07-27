@@ -5,6 +5,8 @@
 #include <string.h>
 #include <cassert>
 
+#include "dpi.h"
+
 #define CONFIG_PC_RESET_OFFSET 0x0
 #define CONFIG_MBASE 0x80000000
 #define PMEM_LEFT  ((uint32_t)CONFIG_MBASE)
@@ -14,7 +16,7 @@
 static uint8_t *pmem = NULL;  // 内存基址指针
 
 // NEMU 同款 guest_to_host
-extern "C" inline uint8_t* guest_to_host(uint64_t paddr) {
+extern "C"  uint8_t* guest_to_host(uint64_t paddr) {
   return pmem + (paddr - CONFIG_MBASE);
 }
 extern "C" long load_img(const char *img_file){

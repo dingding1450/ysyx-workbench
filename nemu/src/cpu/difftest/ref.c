@@ -13,21 +13,39 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
+//#include <cstring>
 #include <isa.h>
 #include <cpu/cpu.h>
 #include <difftest-def.h>
 #include <memory/paddr.h>
 
+//同步内存镜像
+/*
+  当 direction = true 时，表示把 参考模型(NEMU) 的物理内存 拷贝到 buf（通常是 DUT 提供的缓冲区）
+  当 direction = false 时，表示把 DUT 的内存数据 拷贝回 NEMU 的物理内存
+*/
 __EXPORT void difftest_memcpy(paddr_t addr, void *buf, size_t n, bool direction) {
-  assert(0);
+     if(direction){
+        memcpy(buf,guest_to_host(addr) , n);
+     }else{
+        memcpy(guest_to_host(addr),buf,  n);
+     }
+  //assert(0);
 }
 
+
 __EXPORT void difftest_regcpy(void *dut, bool direction) {
-  assert(0);
+    if(direction){
+        memcpy(dut,&cpu,sizeof(cpu) );
+    }else{
+        memcpy(&cpu,dut,sizeof(cpu));
+    }
+  //assert(0);
 }
 
 __EXPORT void difftest_exec(uint64_t n) {
-  assert(0);
+    cpu_exec(1);
+  //assert(0);
 }
 
 __EXPORT void difftest_raise_intr(word_t NO) {

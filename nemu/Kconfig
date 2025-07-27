@@ -221,4 +221,7 @@ endmenu
 config MTRACE
   bool "Mtrace"
   default n
-  
+
+config 	DINGDIFFTEST
+  bool "DINGDIFFTEST"
+  default n

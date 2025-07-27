@@ -62,7 +62,7 @@ static void exec_once(Decode *s, vaddr_t pc) {
 #else
   for (i = ilen - 1; i >= 0; i --) {
 #endif
-    p += snprintf(p, 4, " %02x", inst[i]);// 以十六进制打印指令的机器码，由56行的代码转化来的       
+    p += snprintf(p, 4, " %02x", inst[i]);// 以十六进制打印指令的机器码，由56行的代码转化来的
   }
   int ilen_max = MUXDEF(CONFIG_ISA_x86, 8, 4);
   int space_len = ilen_max - ilen;
@@ -77,6 +77,7 @@ static void exec_once(Decode *s, vaddr_t pc) {
 #endif
 }
 //突然想明白了一件事（这个应该是目前想要我在我的终端中显示出来）
+#ifdef CONFIG_DINGDIFFTEST
 static char buf[10][256];
 static int index_num = 0;
 static int count = 0;
@@ -88,7 +89,7 @@ void iringbuf(Decode *s){
 }
 void dump_iringbuf(){
    if(count > 10){
-     
+
       int num_1 = (count%10) +1;
       for( int k = num_1;k<10;k++){
         printf("%s",buf[k]);
@@ -101,19 +102,20 @@ void dump_iringbuf(){
       printf("%s",buf[i]);
     }
   }
-  
+
 //还是存在问题的，思考中，因为如果是10的倍数的就不会.就不会显示出来(修改好：)
 }
-
+#endif
 static void execute(uint64_t n) {
   Decode s;
   for (;n > 0; n --) {
     exec_once(&s, cpu.pc);
     g_nr_guest_inst ++;
-      
-    ftrace_check((uint32_t)s.pc,(uint32_t)s.dnpc,(uint32_t)s.isa.inst);
-    iringbuf(&s);//添加位置，是程序可以进行缓冲区的添加
 
+    ftrace_check((uint32_t)s.pc,(uint32_t)s.dnpc,(uint32_t)s.isa.inst);
+#ifdef CONFIG_DINGDIFFTEST
+    iringbuf(&s);//添加位置，是程序可以进行缓冲区的添加
+#endif
     trace_and_difftest(&s, cpu.pc);
     if (nemu_state.state != NEMU_RUNNING) break;
     IFDEF(CONFIG_DEVICE, device_update());
@@ -162,8 +164,10 @@ void cpu_exec(uint64_t n) {
           nemu_state.halt_pc);
       // fall through
     case NEMU_QUIT: statistic();
+#ifdef CONFIG_DINGDIFFTEST
+   dump_iringbuf();//在这里添加一个代码，，关于出错了调用我的缓冲区(报错预警)
+#endif
 
-    dump_iringbuf();//在这里添加一个代码，，关于出错了调用我的缓冲区(报错预警)
   }
 }
 
