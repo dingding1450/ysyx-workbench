@@ -143,7 +143,7 @@ assign rs1_id  =inst_auipc ? pc_id:
                 regfile1_data_i; 
 
 //来选择控制信号（立即数）采用这种形式
-assign rs2_id = inst_addi  ?  imm_sext:
+assign rs2_id = inst_addi  ?  imm_sext :
                 (inst_auipc | inst_lui) ?  imm_31_12_shift:
                 regfile2_data_i;
     

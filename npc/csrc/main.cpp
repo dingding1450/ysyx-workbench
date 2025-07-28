@@ -141,12 +141,28 @@ typedef struct{
 }cpu_state;
  
 static cpu_state cpu_npc;
+//我在搞个dpi-c调用pc的值
+static svScope pc_scope;//把得到的位置存储在我的位置
+void init_dpi_scope_pc() {
+  // 这里的名字要改成你的 regfile 在顶层里的层次名
+  pc_scope = svGetScopeFromName("TOP.top.u_pc");//得到我要操作的位置
+  if (!pc_scope) {
+    printf("ERROR: Cannot find regfile scope!\n");
+
+}
+}
+extern "C" int get_pc();//调用
 void sync_npc_cpu() {
-	svSetScope(gpr_scope); 
+	svSetScope(gpr_scope);
+	// svSetScope(pc_scope);
     for(int i = 0; i < 32; i++){
        cpu_npc.gpr[i] = gpr(i);
     }
-    cpu_npc.pc = top->rom_pc;
+    //cpu_npc.pc = top->rom_pc;
+	svSetScope(pc_scope);
+	cpu_npc.pc = get_pc();
+
+	printf("[C] cpu_npc.pc = 0x%08x\n", get_pc());
 }
 void init_difftest(const char *ref_so_file){
 	void *handle;
@@ -170,35 +186,57 @@ void init_difftest(const char *ref_so_file){
 //    ref_difftest_memcpy(0x80000000,guest_to_host(0x80000000),4,false);
 //    ref_difftest_regcpy(&cpu_npc ,false);
 }
+static bool is_first_cycle = true;
+static inline void npc_single_cycle() {
+    top->rom_data_id = pmem_read(top->rom_pc);
+    top->clk = 1; step_and_dump_wave();   // ↑
+    top->clk = 0; step_and_dump_wave();   // ↓
 
+	     if (is_first_cycle) {
+        // 第一次额外补一个周期，确保 valid 真正生效
+        top->clk = 1; step_and_dump_wave();
+        top->clk = 0; step_and_dump_wave();
+        is_first_cycle = false;
+    }
+}
 void difftest_step(){
 	//  init_dpi_scope() ;
 	//  svSetScope(gpr_scope);//操作使用我的svscope
 	//top->rom_pc = 0x80000000;
-	 top->rom_data_id = pmem_read(top->rom_pc); 
-    step_and_dump_wave();
+	 
+    // top->eval();                          // ★ 再跑一个 delta-cycle
+    // contextp->timeInc(1);
 
-    top->clk = 1; step_and_dump_wave();
-    top->clk = 0; step_and_dump_wave();
-    sync_npc_cpu();
+
+      sync_npc_cpu();
+
 	  ref_difftest_regcpy(&cpu_npc, false);//npc->nemu 
-	ref_difftest_exec(1);
-    
-	cpu_state nemu_npc;
-	ref_difftest_regcpy(&nemu_npc,true);
+	  ref_difftest_exec(1);
+	  npc_single_cycle();
+	  sync_npc_cpu();
 
+      printf("npc_pc = 0x%08x\n",cpu_npc.pc);
+
+	cpu_state nemu_npc;
+	ref_difftest_regcpy(&nemu_npc,true);//nemu->npc
+	 printf("nemu_pc = 0x%08x\n",nemu_npc.pc);
+	 printf("npc_pc_2 = 0x%08x\n",cpu_npc.pc);
+
+    //ref_difftest_exec(1);
     	
 	for(int i =0;i<32;i++){
 			svSetScope(gpr_scope); 
 		if(cpu_npc.gpr[i] != nemu_npc.gpr[i]){
 			printf("差分测试 寄存器error\n NPC= 0x%08x\n, NEMU = 0x%08x\n",cpu_npc.gpr[i],nemu_npc.gpr[i]);
+			exit(1);
 		}
 		if(cpu_npc.pc !=nemu_npc.pc){
-			printf("差分测试 PC值error\n NPC_PC= 0x%08x\n, NEMU_PC = 0x%08x\n",cpu_npc.pc,nemu_npc.pc);
+			printf("差分测试:%d PC值error\n NPC_PC= 0x%08x\n, NEMU_PC = 0x%08x\n",i+1,cpu_npc.pc,nemu_npc.pc);
+			//exit(1);
 		}
 	}
          
-    //printf("difftest:无错");
+      // printf("difftest:无错");
 
     }
 
@@ -238,8 +276,10 @@ int main(int argc,char *argv[]) {
 	printf("[load_img] loaded  bytes from %s\n",argv[1]);
    //init_dpi_scope();
    sim_init();
+  //dpi-c
    init_dpi_scope();
-  
+   init_dpi_scope_pc() ;
+
    init_difftest("/home/ding/ysyx-workbench/nemu/build/riscv32-nemu-interpreter-so");
    ref_difftest_memcpy(0x80000000,guest_to_host(0x80000000),img_size,false);//npc->nemu
    ref_difftest_regcpy(&cpu_npc ,false);
@@ -248,9 +288,13 @@ int main(int argc,char *argv[]) {
    top->clk = 0; step_and_dump_wave(); // 先打一拍低电平
    top->clk = 1; step_and_dump_wave(); // 上升沿时 rst=1，pc_i 被复位到 0x80000000
    top->rst = 0; // 取消复位
+
+   
+
+
    printf("起始的pc = 0x%08x\n",top->rom_pc);
-   sync_npc_cpu();
-   ref_difftest_regcpy(&cpu_npc, false);
+//    sync_npc_cpu();
+//    ref_difftest_regcpy(&cpu_npc, false);
 
     isa_display();
    printf("起始的pc = 0x%08x\n",top->rom_pc);

@@ -10,6 +10,7 @@ module pc(
 );
 reg [31:0] pc_i;
 
+
 reg        valid;
 
 
@@ -25,6 +26,7 @@ end
 always @(posedge clk) begin
    if (valid == 1'b0) begin
   pc_i <= 32'h80000000;
+ 
   end
   else if (jump_en) begin
     pc_i <= jump_target;
@@ -36,10 +38,19 @@ always @(posedge clk) begin
   end  
   else begin
   pc_i <= pc_i + 4;
+  
  end
 end
 
+export "DPI-C" function get_pc;
+function int get_pc();
+  $display("[SV] get_pc() called, pc_i = %08x", addr_pc);
+  get_pc = pc_i;
+endfunction
 
+always @(posedge clk) begin
+  $display("[SV] clk↑ PC = 0x%08x valid = %b rst = %b", pc_i, valid, rst);
+end
 
 assign addr_pc = pc_i;
 assign we_pc = valid;

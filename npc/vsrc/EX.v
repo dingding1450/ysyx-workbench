@@ -16,7 +16,7 @@ wire  jal;
 assign add = (alu_op_i[0] == 1'b1 );
 assign jal = (alu_op_i[1] == 1'b1 ); 
 
-assign wdata_i = add ?rs1_i + rs2_i:
+assign wdata_i = add ?rs1_i+ rs2_i:
                  jal ?link_i:
 				 32'h0;
 assign wd_o_i = wreg_i?wd_i:5'h0;
