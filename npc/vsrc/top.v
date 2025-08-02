@@ -39,7 +39,7 @@ reg [31:0] IF_inst;
 
 assign IF_pc   = pc;
 //assign IF_inst =ce_id ? pmem_read(pc):32'h0;
-assign IF_inst =pmem_read(pc);
+assign IF_inst =pmem_read(pc);//修改一下
 // always @(posedge clk) begin
 // 	if(ce_id)begin
 // 		IF_inst <= pmem_read(pc);
