@@ -1,8 +1,11 @@
 /* verilator lint_off UNDRIVEN */
+import "DPI-C" function int pmem_read(input int raddr);
+// import "DPI-C" function void pmem_write(
+//   input int waddr, input int wdata, input byte wmask);
 module top(
     input wire clk,
     input wire rst,
-    input wire [31:0]    rom_data_id,
+    //input wire [31:0]    rom_data_id,
 
     output wire [31:0]   data_wdata, 
     output wire [31:0]   rom_pc,
@@ -28,24 +31,22 @@ assign rom_pc = pc;
 
 
 //第二个链接IF/ID  与rom_IF_ID之间的
-wire [31:0] IF_pc;
-wire [31:0] IF_inst;
-
-// rom_IF_ID u_rom_IF_ID(
-//     .clk(clk),
-//     .rst(rst),
-//     .if_pc(pc),
-//     .if_inst(rom_data_id),
-//     .id_pc(IF_pc),
-//     .id_inst(IF_inst)
-// );
+// wire [31:0] IF_pc;
+// wire [31:0] IF_inst;
 
 wire [31:0] IF_pc;
-wire [31:0] IF_inst;
+reg [31:0] IF_inst;
 
 assign IF_pc   = pc;
-assign IF_inst = rom_data_id;
-
+//assign IF_inst =ce_id ? pmem_read(pc):32'h0;
+assign IF_inst =pmem_read(pc);
+// always @(posedge clk) begin
+// 	if(ce_id)begin
+// 		IF_inst <= pmem_read(pc);
+// 	end else if(rst)begin
+// 		IF_inst <= 32'h0;
+// 	end
+// end
 
 
 //链接译码的输入和输出 以及寄存器的输入

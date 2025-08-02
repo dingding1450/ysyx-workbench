@@ -44,18 +44,22 @@ extern "C" long load_img(const char *img_file){
 
 }
 
-extern "C" uint32_t pmem_read(uint32_t addr){
+extern "C" int pmem_read(int addr){
+	 printf("Invalid pmem_read addr = 0x%08x\n", addr);
     assert(addr >= CONFIG_MBASE && addr < CONFIG_MBASE + 128 * 1024 * 1024);
-    return  *(uint32_t *)( guest_to_host( addr));
+    return  *(uint32_t *)( guest_to_host( addr & ~0x3u));
 
 }
 
-extern "C" uint32_t pmem_write(uint32_t addr,uint32_t wdata){
+extern "C" void pmem_write(int addr,int wdata ,char wmask){
 
-    uint32_t *d = (uint32_t *)guest_to_host(addr);
-     *d = wdata;
-
-   return *d;
+    uint8_t *p = guest_to_host(addr & ~0x3u);
+	for(int i = 0;i<4;i++){
+		if(wmask & (1<<i)){
+			p[i] = (wdata >>(i * 8) ) & 0xff;
+		}
+	}
+    
 }
 
 

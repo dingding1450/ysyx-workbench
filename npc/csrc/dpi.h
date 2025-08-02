@@ -7,8 +7,8 @@ extern "C" {
 
 void     pmem_init(void);
 long     load_img(const char *img_file);
-uint32_t pmem_read (uint32_t addr);
-uint32_t pmem_write(uint32_t addr, uint32_t wdata);
+int pmem_read (int addr);
+void pmem_write(int addr, int wdata,char wmask);
 uint8_t *guest_to_host(uint64_t paddr);
 
 #define CONFIG_PC_RESET_OFFSET 0x0
