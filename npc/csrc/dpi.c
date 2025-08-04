@@ -45,8 +45,13 @@ extern "C" long load_img(const char *img_file){
 }
 
 extern "C" int pmem_read(int addr){
-	 printf("Invalid pmem_read addr = 0x%08x\n", addr);
-    assert(addr >= CONFIG_MBASE && addr < CONFIG_MBASE + 128 * 1024 * 1024);
+	 printf(" pmem_read addr = 0x%08x\n", addr);
+    //assert(addr >= CONFIG_MBASE && addr < CONFIG_MBASE + 128 * 1024 * 1024);
+     if (addr < CONFIG_MBASE || addr >= CONFIG_MBASE + 128 * 1024 * 1024) {
+        printf("[DPI] Illegal read @ 0x%08x, return 0\n", addr);
+        return 0;
+    }
+
     return  *(uint32_t *)( guest_to_host( addr & ~0x3u));
 
 }

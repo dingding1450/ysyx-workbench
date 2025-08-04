@@ -17,7 +17,8 @@ $(shell mkdir -p $(BUILD_DIR))
 
 
 
-VSRCS = $(shell find $(abspath ./vsrc) -name "*.v")
+VSRCS = $(shell find $(abspath ./vsrc) -name "*.v" -or -name "*.sv")
+$(info [VSRCS] = $(VSRCS))
 CSRCS = $(shell find $(abspath ./csrc) -name "*.c" -or -name "*.cc" -or -name "*.cpp")
 
 CONFIG_ITRACE = y

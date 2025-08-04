@@ -14,30 +14,6 @@ reg [31:0] pc_i = 32'h80000000;
 reg        valid;
 
 
-// always @(posedge clk) begin
-//     if (rst == 1'b1) begin
-//      valid <= 1'b0;
-	
-//     end
-//     else begin
-//         valid <= 1'b1;
-// end
-// end
-
-// always @(posedge clk) begin
-//    if (valid == 1'b0) begin
-//   pc_i <= 32'h80000000;
- 
-//   end
-//   else if (jump_en) begin
-//     pc_i <= jump_target;
-//   end  
-//   else begin
-//   pc_i <= pc_i + 4;
-  
-//  end
-// end
-
 always @(posedge clk) begin
 	if (rst) begin
        pc_i <= 32'h80000000;
@@ -48,7 +24,6 @@ always @(posedge clk) begin
 			  pc_i <= jump_target;
 		end  else begin
         pc_i <= pc_i + 4;
-		
 	end
 	end
 end

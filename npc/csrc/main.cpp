@@ -197,9 +197,9 @@ void difftest_step(){
 			exit(1);
 		}
 		if(cpu_npc.pc !=nemu_npc.pc){
-			//printf("差分测试:%d PC值error\n NPC_PC= 0x%08x\n, NEMU_PC = 0x%08x\n",i+1,cpu_npc.pc,nemu_npc.pc);
+			printf("差分测试:%d PC值error\n NPC_PC= 0x%08x\n, NEMU_PC = 0x%08x\n",i+1,cpu_npc.pc,nemu_npc.pc);
 			//exit(1);
-			continue;
+			//continue;
 		}
 	}
 }
@@ -207,10 +207,10 @@ void difftest_step(){
 
 void c_run(){
 	   while(1){
-	    //difftest_step();
+	    difftest_step();
 	   //top->rom_data_id= pmem_read( top->rom_pc);ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id); step_and_dump_wave();
-       top->clk = 1; step_and_dump_wave();
-       top->clk = 0; step_and_dump_wave();
+    //    top->clk = 1; step_and_dump_wave();
+    //    top->clk = 0; step_and_dump_wave();
 
 	
 }
@@ -273,15 +273,22 @@ int main(int argc,char *argv[]) {
        printf("在单步执行后sacnf的返回值出现错误");
 	}
 	if(i == 1){
-		//difftest_step();
+		difftest_step();
+		printf("是否打印寄存器的值：");
+		int j = 0;
+		if(scanf("%d",&j) == 1 && j == 2){
+			isa_display();
+		}
        //top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
 
-	    char buf[120];
+	    //char buf[120];
 	    //disassemble(buf,sizeof(buf), top->rom_pc, (uint8_t *)&(top->rom_data_id), 4); 
 	    //printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t 反汇编的结果：%s\n",top->rom_pc,top->rom_data_id,buf);	
 		//ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id);
-       top->clk = 1; step_and_dump_wave();
-       top->clk = 0; step_and_dump_wave();
+
+    //    top->clk = 1; step_and_dump_wave();
+    //    top->clk = 0; step_and_dump_wave();
+
       // printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc,top->rom_data_id);
 	   	 
 	}else{
