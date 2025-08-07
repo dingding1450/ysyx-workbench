@@ -225,3 +225,7 @@ config MTRACE
 config 	DINGDIFFTEST
   bool "DINGDIFFTEST"
   default n
+
+config FTRACE
+  bool "FTRACE"
+  default n

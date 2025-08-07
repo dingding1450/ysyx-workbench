@@ -116,7 +116,8 @@ word_t paddr_read(paddr_t addr, int len) {
       #ifdef CONFIG_MTRACE
       printf("[MTRACE] read  addr = 0x%08x, len = %d, value = 0x%08x\n" ,addr,len,pmem_read(addr, len));
       #endif
-    return mmio_read(addr, len)});
+    return mmio_read(addr, len);
+   });
   out_of_bound(addr);
   return 0;
 }

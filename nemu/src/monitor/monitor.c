@@ -185,10 +185,11 @@ void init_monitor(int argc, char *argv[]) {
 
  // ftrace：优先用 elf_file；否则尝试用 img_file(如果本身是 .elf)
  // 确定ELF文件路径(优先使用elf_file，否则尝试使用img_file(如果是.elf文件))
+ #ifdef CONFIG_FTRACE
   const char *elf_path = elf_file ? elf_file :
                        (img_file && strstr(img_file, ".elf") ? img_file : NULL);
   if (elf_path) ftrace_load_elf(elf_path);// 加载ELF文件(用于ftrace)
-
+ #endif
   //ftrace_load_elf( "add-riscv32-nemu.elf");
   /* Initialize differential testing. */
   init_difftest(diff_so_file, img_size, difftest_port);
