@@ -73,6 +73,11 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
              }
              break;
 		  }
+		  case 'c': {
+          char ch = (char)va_arg(ap, int); // 注意: va_arg 取 char 要用 int
+               *p++ = ch;
+               break;
+             }
             default:
 			  *p++ = '%';
 			  *p++ = *fmt;
