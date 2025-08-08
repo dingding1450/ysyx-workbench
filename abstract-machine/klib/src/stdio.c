@@ -27,6 +27,16 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
             continue;
          }
 		 if (*++fmt == '\0') break;
+		 int zero_pad = 0;
+		 int width = 0;
+		 if(*fmt == '0'){
+			zero_pad = 1;
+			fmt++;
+		 }
+		while (*fmt >= '0' && *fmt <= '9') {
+            width = width * 10 + (*fmt - '0');
+            fmt++;
+          }
            //fmt++;
            switch (*fmt) {
            case 's':{
@@ -38,9 +48,11 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
              break;
           case 'd':{
              int num = va_arg(ap,int);
+			 int neg = 0;
 			  if (num < 0) {
                 *p++ = '-';
                 num = -num;
+				neg = 1;
              }
              char num_str[128];
              char *str = num_str;
@@ -49,8 +61,14 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
                 num = num/10;
 
              }while(num>0);//必须用 do-while，以确保 num=0 也能输出 '0'
-              
-             while(str>num_str){
+             int digits = (int)(str - num_str);//计算一下目前已经存在几位数字了
+			 int pad = width - digits - neg;        // 已打印 '-'，扣掉（还应该补齐的格数）
+                 if (pad > 0) {
+                char padc = zero_pad ? '0' : ' ';   //若是“0‘则是补数字0，如不是则补空格对齐
+                while (pad--) *p++ = padc;           // 左侧填充
+            }
+
+             while(str>num_str){//倒序排列
                 *p++ = *--str;
              }
              break;

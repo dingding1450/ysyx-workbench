@@ -74,3 +74,23 @@ fetch_mmio_map() 是从地址查找目标 MMIO 设备；
 void mmio_write(paddr_t addr, int len, word_t data) {
   map_write(addr, len, data, fetch_mmio_map(addr));
 }
+
+/*
+map_read / map_write 在这中间的作用
+这两个函数是通用设备读写框架，和 RTC、串口、显存等所有设备共用。
+map_read 流程（读设备）：
+检查长度（len 1~8字节）
+check_bound：确保地址在设备映射范围内
+算偏移：offset = addr - map->low（把物理地址换成设备内部的寄存器偏移）
+invoke_callback：调用设备的回调函数，让它在真正读之前准备好数据
+对 RTC 来说，这一步如果 offset==4 就会触发锁存。
+host_read：从 map->space（设备的寄存器镜像内存）读取 len 字节
+返回给 CPU
+map_write 流程（写设备）：
+检查长度
+地址范围检查
+算偏移
+先写寄存器镜像（host_write）
+再调用设备回调，让它根据写入值做硬件副作用（比如启动 DMA、发数据等）
+
+*/

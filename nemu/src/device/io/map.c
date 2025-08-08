@@ -60,6 +60,9 @@ static void check_bound(IOMap *map, paddr_t addr) {
 
 //invoke_callback() —— 触发设备回调
 //让你不必写死行为，而是动态注册设备函数，在需要的时候触发它。
+/*
+你可以把回调函数理解成 “一段别人先写好，但我不在这里直接调用，而是把它的地址存起来，等到某个时机再去调用” 的代码。
+*/
 static void invoke_callback(io_callback_t c, paddr_t offset, int len, bool is_write) {
   if (c != NULL) { c(offset, len, is_write); }
 }
