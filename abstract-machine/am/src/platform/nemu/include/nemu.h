@@ -23,7 +23,7 @@
 #else
 # define DEVICE_BASE 0xa0000000
 #endif
-
+// ​定义了模拟硬件设备在“内存地址空间”中的起始位置。
 #define MMIO_BASE 0xa0000000
 
 #define SERIAL_PORT     (DEVICE_BASE + 0x00003f8)

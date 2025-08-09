@@ -84,6 +84,12 @@ word_t map_read(paddr_t addr, int len, IOMap *map) {
   assert(len >= 1 && len <= 8);        // 1️⃣ 支持 1–8 字节
   check_bound(map, addr);              // 2️⃣ 地址合法？
   paddr_t offset = addr - map->low;     // 3️⃣ 转为设备内部偏移
+#ifdef CONFIG_DTRACE
+       printf("[DTRACE][RD] pc=" FMT_WORD " dev=%s addr=" FMT_PADDR
+         " off=0x%lx len=%d\n",
+         cpu.pc, map ? map->name : "(null)", addr, (unsigned long)offset, len);
+#endif
+
   invoke_callback(map->callback, offset, len, false); // prepare data to read
   word_t ret = host_read(map->space + offset, len);     //// 5️⃣ 从设备空间读
   return ret;                                                 // 6️⃣ 返回给 CPU
@@ -99,6 +105,11 @@ void map_write(paddr_t addr, int len, word_t data, IOMap *map) {
   assert(len >= 1 && len <= 8);    // 1️⃣ 长度检查
   check_bound(map, addr);           // 2️⃣ 范围校验
   paddr_t offset = addr - map->low;   // 3️⃣ 内部偏移
+#ifdef CONFIG_DTRACE
+     printf("[DTRACE][WR] pc=" FMT_WORD " dev=%s addr=" FMT_PADDR
+         " off=0x%lx len=%d\n",
+         cpu.pc, map ? map->name : "(null)", addr, (unsigned long)offset, len);
+#endif
   host_write(map->space + offset, len, data);  // 4️⃣ 先写入“寄存器”镜像
   invoke_callback(map->callback, offset, len, true);   // 5️⃣ 通知设备做副作用
 }

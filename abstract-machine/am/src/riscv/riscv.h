@@ -2,7 +2,7 @@
 #define RISCV_H__
 
 #include <stdint.h>
-
+//这些是 ​内联函数，用于直接通过内存映射地址或 I/O 端口进行 8/16/32 位数据的读写操作
 static inline uint8_t  inb(uintptr_t addr) { return *(volatile uint8_t  *)addr; }
 static inline uint16_t inw(uintptr_t addr) { return *(volatile uint16_t *)addr; }
 static inline uint32_t inl(uintptr_t addr) { return *(volatile uint32_t *)addr; }

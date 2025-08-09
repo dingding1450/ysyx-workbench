@@ -71,14 +71,35 @@ static inline void update_screen() {
 #endif
 #endif
 
+/*
+​作用：​​ 这是一个 ​待你实现的关键函数​！
+目前它是个 TODO，它的目标是：
+检测某个 ​同步寄存器（比如由 outl(SYNC_ADDR, 1) 写入的那个）是否被置位​
+如果被置位（表示软件说：“请刷新屏幕”），就调用 update_screen() 把帧缓冲区显示出来；
+然后 ​清零同步寄存器，表示已处理
+🎯 ​这个函数就是连接软件（AM 应用程序）和硬件模拟（NEMU 显卡）的关键，你后面要实现它，让屏幕真的能刷新！​
+*/
 void vga_update_screen() {
   // TODO: call `update_screen()` when the sync register is non-zero,
   // then zero out the sync register
+//   if(vgactl_port_base[1] != 1 && vgactl_port_base){
+// 	 printf("[VGA] sync=%u -> present\n", vgactl_port_base[1]);
+//    update_screen();
+//    vgactl_port_base[1] = 0;
+//   }
+  if (!vgactl_port_base) return;
+  uint32_t sync = vgactl_port_base[1];
+  if (sync != 0) {
+	printf("[VGA] sync=%u -> present\n", sync); 
+    update_screen();          // 把 vmem 贴到窗口
+    vgactl_port_base[1] = 0;  // 清掉同步位
+  }
 }
 
 void init_vga() {
   vgactl_port_base = (uint32_t *)new_space(8);
-  vgactl_port_base[0] = (screen_width() << 16) | screen_height();
+  vgactl_port_base[0] = (screen_width() << 16) | screen_height(); 
+  vgactl_port_base[1] =  0;
 #ifdef CONFIG_HAS_PORT_IO
   add_pio_map ("vgactl", CONFIG_VGA_CTL_PORT, vgactl_port_base, 8, NULL);
 #else

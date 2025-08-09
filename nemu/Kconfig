@@ -229,3 +229,7 @@ config 	DINGDIFFTEST
 config FTRACE
   bool "FTRACE"
   default n
+
+config DTRACE
+  bool "DTRACE" 
+  default n 
