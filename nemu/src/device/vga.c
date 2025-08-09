@@ -77,7 +77,7 @@ static inline void update_screen() {
 检测某个 ​同步寄存器（比如由 outl(SYNC_ADDR, 1) 写入的那个）是否被置位​
 如果被置位（表示软件说：“请刷新屏幕”），就调用 update_screen() 把帧缓冲区显示出来；
 然后 ​清零同步寄存器，表示已处理
-🎯 ​这个函数就是连接软件（AM 应用程序）和硬件模拟（NEMU 显卡）的关键，你后面要实现它，让屏幕真的能刷新！​
+​这个函数就是连接软件（AM 应用程序）和硬件模拟（NEMU 显卡）的关键，你后面要实现它，让屏幕真的能刷新！​
 */
 void vga_update_screen() {
   // TODO: call `update_screen()` when the sync register is non-zero,
