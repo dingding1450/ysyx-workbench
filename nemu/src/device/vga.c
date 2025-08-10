@@ -90,7 +90,7 @@ void vga_update_screen() {
   if (!vgactl_port_base) return;
   uint32_t sync = vgactl_port_base[1];
   if (sync != 0) {
-	printf("[VGA] sync=%u -> present\n", sync); 
+	//printf("[VGA] sync=%u -> present\n", sync); 
     update_screen();          // 把 vmem 贴到窗口
     vgactl_port_base[1] = 0;  // 清掉同步位
   }

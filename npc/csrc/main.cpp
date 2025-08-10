@@ -238,9 +238,9 @@ int main(int argc,char *argv[]) {
    init_dpi_scope();
    init_dpi_scope_pc() ;
 
-   init_difftest("/home/ding/ysyx-workbench/nemu/build/riscv32-nemu-interpreter-so");
-   ref_difftest_memcpy(0x80000000,guest_to_host(0x80000000),img_size,false);//npc->nemu
-   ref_difftest_regcpy(&cpu_npc ,false);
+//    init_difftest("/home/ding/ysyx-workbench/nemu/build/riscv32-nemu-interpreter-so");
+//    ref_difftest_memcpy(0x80000000,guest_to_host(0x80000000),img_size,false);//npc->nemu
+//    ref_difftest_regcpy(&cpu_npc ,false);
    
    //top->rom_pc = 0x80000000;
    top->rst = 1;
@@ -281,9 +281,10 @@ int main(int argc,char *argv[]) {
 		}
        //top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
 
-	    //char buf[120];
-	    //disassemble(buf,sizeof(buf), top->rom_pc, (uint8_t *)&(top->rom_data_id), 4); 
-	    //printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t 反汇编的结果：%s\n",top->rom_pc,top->rom_data_id,buf);	
+	    char buf[120];
+		uint32_t inst_val = pmem_read(top->rom_pc); 
+	    disassemble(buf,sizeof(buf), top->rom_pc, (uint8_t *)& inst_val , 4); 
+	    printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t 反汇编的结果：%s\n",top->rom_pc,inst_val,buf);	
 		//ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id);
 
        top->clk = 1; step_and_dump_wave();

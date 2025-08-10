@@ -179,11 +179,16 @@ assign sw_wdata= regfile2_data_i;
 always @(*) begin
     if(inst_sw)begin
 		pmem_write(sw_waddr, sw_wdata, wmask);
+		//  $display("SW: pc=%08x rs1=%08x rs2=%08x imm=%08x eff=%08x data=%08x",
+        //      pc_id, regfile1_data_i, regfile2_data_i, imm_sw_sext, sw_waddr, sw_wdata);
 	end else if(inst_sh) begin
 		pmem_write(sh_waddr, sh_wdata, sh_wmask);
-		$display("SH: addr = %08x, data = %08x", sh_waddr, sh_wdata);
+		//  $display("SH: pc=%08x rs1=%08x rs2=%08x imm=%08x eff=%08x data=%08x mask=%02x",
+        //      pc_id, regfile1_data_i, regfile2_data_i, sh_sext, sh_waddr, sh_wdata, sh_wmask);
 	end else if(inst_sb) begin
 		pmem_write(sb_waddr, sb_wdata, sb_wmask);
+		//   $display("SB: pc=%08x rs1=%08x rs2=%08x imm=%08x eff=%08x data=%02x mask=%02x",
+        //      pc_id, regfile1_data_i, regfile2_data_i, sb_sext, sb_waddr, regfile2_data_i[7:0], sb_wmask);
 	end
 end
 
@@ -338,7 +343,8 @@ assign inst_slti = op_6_0_d[7'h13] & funct3_op_14_12_d[3'h2] ;
 
 
 //这里采用的是DPI-C的命令
-assign inst_ebreak = ((inst_id == 32'h00100073 ) | (inst_id == 32'h00008067));
+// assign inst_ebreak = ((inst_id == 32'h00100073 ) | (inst_id == 32'h00008067));
+assign inst_ebreak = (inst_id == 32'h00100073);
 always @(posedge clk) begin
   if(inst_ebreak)begin
      exit_erbreak();

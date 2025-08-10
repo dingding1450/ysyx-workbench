@@ -11,7 +11,8 @@
 #define CONFIG_MBASE 0x80000000
 #define PMEM_LEFT  ((uint32_t)CONFIG_MBASE)
 #define RESET_VECTOR (PMEM_LEFT + CONFIG_PC_RESET_OFFSET)
-
+#define NPC_READ_ADDR  0xa00003F8
+#define NPC_CLOCK_ADDR 0xa0000048
 
 static uint8_t *pmem = NULL;  // 内存基址指针
 
@@ -45,19 +46,27 @@ extern "C" long load_img(const char *img_file){
 }
 
 extern "C" int pmem_read(int addr){
-	 printf(" pmem_read addr = 0x%08x\n", addr);
+	// printf(" pmem_read addr = 0x%08x\n", addr);
     //assert(addr >= CONFIG_MBASE && addr < CONFIG_MBASE + 128 * 1024 * 1024);
      if (addr < CONFIG_MBASE || addr >= CONFIG_MBASE + 128 * 1024 * 1024) {
-        printf("[DPI] Illegal read @ 0x%08x, return 0\n", addr);
+        //printf("[DPI] Illegal read @ 0x%08x, return 0\n", addr);
         return 0;
     }
-
+    //  if(addr == NPC_CLOCK_ADDR){
+       
+	//  }
     return  *(uint32_t *)( guest_to_host( addr & ~0x3u));
 
 }
 
 extern "C" void pmem_write(int addr,int wdata ,char wmask){
-
+	  //printf(" pmem_write addr = 0x%08x data=0x%08x mask=%x\n", addr, (uint32_t)wdata, (uint8_t)wmask);
+     if (addr == NPC_READ_ADDR) {
+		//printf("已进入字符串串口\n");
+     putchar((char)wdata);  // 输出一个字符到终端
+     fflush(stdout);        // 确保立刻显示
+     return;
+   }
     uint8_t *p = guest_to_host(addr & ~0x3u);
 	for(int i = 0;i<4;i++){
 		if(wmask & (1<<i)){
