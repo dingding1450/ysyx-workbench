@@ -219,14 +219,14 @@ assign lh_data = (lh_addr[1] == 1'b0) ?
                  {{16{word_data[15]}}, word_data[15:0]} :
                  {{16{word_data[31]}}, word_data[31:16]};
 assign lh_data_to_ex = lh_data;
-always @(*) begin
-  if(inst_lh) begin
-    $display("LH: addr=%08x, data=%08x", lh_addr, lh_data_to_ex);
-  end
-  if(inst_lw) begin
-    $display("LW: addr=%08x, data=%08x", lw_addr, lw_data_to_ex);
-  end
-end
+// always @(*) begin
+//   if(inst_lh) begin
+//     $display("LH: addr=%08x, data=%08x", lh_addr, lh_data_to_ex);
+//   end
+//   if(inst_lw) begin
+//     $display("LW: addr=%08x, data=%08x", lw_addr, lw_data_to_ex);
+//   end
+// end
 
 //针对lhu
 wire inst_lhu;
