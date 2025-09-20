@@ -127,8 +127,11 @@ assign  jump_target_id = inst_jal?pc_id + imm_j_sext:
 						 branch_taken ? pc_id + imm_beq_sext :
 						 branch_taken_bne ? pc_id + imm_bne_sext:
 						 branch_taken_bge ? pc_id + imm_bge_sext:
+						 branch_taken_bgeu? pc_id + imm_bgeu_sext:
+						 branch_taken_blt ? pc_id + imm_blt_sext:
+						 branch_taken_bltu? pc_id + imm_bltu_sext:
 						 32'h0;
-assign  jump_en_d      = inst_jal | inst_jalr | branch_taken | branch_taken_bne | branch_taken_bge;
+assign  jump_en_d      = inst_jal | inst_jalr | branch_taken | branch_taken_bne | branch_taken_bge | branch_taken_bgeu | branch_taken_blt | branch_taken_bltu;
 
 
 //针对jalr指令
@@ -293,6 +296,32 @@ wire [31:0] imm_bge_sext;
 assign inst_bge =  op_6_0_d[7'h63] & funct3_op_14_12_d[3'h5];
 assign imm_bge_sext = { {20{inst_id[31]}} ,inst_id[7],inst_id[30:25],inst_id[11:8],1'b0 };
 assign branch_taken_bge = inst_bge &&  ($signed(regfile1_data_i) >= $signed(regfile2_data_i));
+
+//针对bgeu
+wire inst_bgeu;
+wire branch_taken_bgeu;
+wire [31:0] imm_bgeu_sext;
+assign inst_bgeu =  op_6_0_d[7'h63] & funct3_op_14_12_d[3'h7];
+assign imm_bgeu_sext =  { {20{inst_id[31]}} ,inst_id[7],inst_id[30:25],inst_id[11:8],1'b0 };
+assign branch_taken_bgeu = inst_bgeu && (regfile1_data_i >= regfile2_data_i);
+
+
+//针对blt
+wire inst_blt;
+wire branch_taken_blt;
+wire [31:0] imm_blt_sext;
+assign inst_blt = op_6_0_d[7'h63] & funct3_op_14_12_d[3'h4];
+assign imm_blt_sext =   { {20{inst_id[31]}} ,inst_id[7],inst_id[30:25],inst_id[11:8],1'b0 };
+assign branch_taken_blt = inst_blt &&  ($signed(regfile1_data_i) < $signed(regfile2_data_i));
+
+
+//针对bltu
+wire inst_bltu;
+wire branch_taken_bltu;
+wire [31:0] imm_bltu_sext;
+assign inst_bltu = op_6_0_d[7'h63] & funct3_op_14_12_d[3'h6];
+assign imm_bltu_sext =  { {20{inst_id[31]}} ,inst_id[7],inst_id[30:25],inst_id[11:8],1'b0 };
+assign branch_taken_bltu = inst_bltu &&(regfile1_data_i < regfile2_data_i);
 
 //针对srai
 wire inst_srai;

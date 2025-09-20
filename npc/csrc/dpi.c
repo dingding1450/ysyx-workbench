@@ -106,31 +106,32 @@ static uint32_t *rtc_port_base = NULL;
 static uint32_t rtc_lo = 0, rtc_hi = 0;
 void init_timer() {
 
-	init_map();
-  rtc_port_base = (uint32_t *)new_space(8);
+	//init_map();
+    //rtc_port_base = (uint32_t *)new_space(8);
   uint64_t us = get_time();
   rtc_port_base[0] = (uint32_t)us;
-  printf("rtc_port_base[0] = %d  ",rtc_port_base[0]);
+  //printf("rtc_port_base[0] = %d  ",rtc_port_base[0]);
   rtc_port_base[1] = us >> 32;
-   printf("rtc_port_base[1] = %d\n",rtc_port_base[1]);
+   //printf("rtc_port_base[1] = %d\n",rtc_port_base[1]);
 }
 extern "C" int pmem_read(int addr){
-	// printf(" pmem_read addr = 0x%08x\n", addr);
+
+	 //printf("当前的指令地址：pmem_read addr = 0x%08x\n", addr);
     //assert(addr >= CONFIG_MBASE && addr < CONFIG_MBASE + 128 * 1024 * 1024);
 
 	  if(addr == NPC_UPTIME_LO_ADDR || addr == NPC_UPTIME_HI_ADDR){
-		    printf("已进入窗口时钟\n");
+		   // printf("已进入窗口时钟 addr=0x%08x\t\n",addr);
              init_timer();
-			int off = (uint32_t)addr - NPC_UPTIME_LO_ADDR; 
+			int off = (uint32_t)addr - NPC_UPTIME_LO_ADDR;
 			uint32_t ret = host_read(((uint8_t*)rtc_port_base) + off, 4);
-			//printf("0x%08x\t",ret);
+			//printf("0x%08x\t\n",ret);
 			return ret;
 	  }
      if (addr < CONFIG_MBASE || addr >= CONFIG_MBASE + 128 * 1024 * 1024) {
         //printf("[DPI] Illegal read @ 0x%08x, return 0\n", addr);
         return 0;
     }
-     
+
     return  *(uint32_t *)( guest_to_host( addr & ~0x3u));
 
 }
@@ -138,9 +139,8 @@ extern "C" int pmem_read(int addr){
 extern "C" void pmem_write(int addr,int wdata ,char wmask){
 	  //printf(" pmem_write addr = 0x%08x data=0x%08x mask=%x\n", addr, (uint32_t)wdata, (uint8_t)wmask);
      if (addr == NPC_READ_ADDR) {
-		//printf("已进入字符串串口\n");
         putchar((char)wdata);  // 输出一个字符到终端
-        fflush(stdout);        // 确保立刻显示
+        //fflush(stdout);        // 确保立刻显示
         return;
    }
     uint8_t *p = guest_to_host(addr & ~0x3u);
@@ -149,7 +149,7 @@ extern "C" void pmem_write(int addr,int wdata ,char wmask){
 			p[i] = (wdata >>(i * 8) ) & 0xff;
 		}
 	}
-    
+
 }
 
 
@@ -158,6 +158,8 @@ extern "C" void pmem_init() {
     pmem = (uint8_t*)malloc(128 * 1024 * 1024);  // 分配 128MB
     memset(pmem, 0, 128 * 1024 * 1024);
     printf("[pmem_init] Allocated 128MB for physical memory at %p\n", pmem);
-	 init_timer();        
+	 //init_timer();
+	 init_map();
+	 rtc_port_base = (uint32_t *)new_space(8);
   }
 }

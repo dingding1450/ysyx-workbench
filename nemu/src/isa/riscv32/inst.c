@@ -13,12 +13,15 @@
 * See the Mulan PSL v2 for more details.
 ***************************************************************************************/
 
+#include "common.h"
+#include "isa.h"
 #include "local-include/reg.h"
 #include "macro.h"
 #include <cpu/cpu.h>
 #include <cpu/ifetch.h>
 #include <cpu/decode.h>
 #include <stdint.h>
+#include <stdio.h>
 
 #define R(i) gpr(i)
 #define Mr vaddr_read
@@ -27,6 +30,7 @@
 enum {
   TYPE_I, TYPE_U, TYPE_S,
   TYPE_N, TYPE_R,TYPE_B,TYPE_J,// none
+  TYPE_CSR,
 };
 
 #define src1R() do { *src1 = R(rs1); } while (0)
@@ -40,9 +44,28 @@ enum {
 #define immB() do { *imm = SEXT((BITS(i,31,31) << 12 | BITS(i,7,7)   <<11   |  BITS(i,30,25) << 5 |  BITS(i,11,8) <<1) , 13 );}while(0)
 #define immJ() do { *imm = SEXT((BITS(i,31,31) << 20 | BITS(i,19,12) << 12  |  BITS(i,20,20) << 11 | BITS(i,30,21) << 1) , 21 );}while(0)
 
+#define immCSR() do { *csr = BITS(i,31,20) ;} while(0)
 
+static word_t *CSRs(uint32_t addr){
+    switch(addr){
+	    case 0x305:
+		     return &cpu.csr.mtvec;
+			 break;
+	    case 0x341:
+			return &cpu.csr.mepc;
+            break;
+		case 0x342:
+		    return &cpu.csr.mcause;
+			break;
+		case 0x300:
+		    return &cpu.csr.mstatus; 
+			break;
+        default:
+		   return NULL;
+	}
+}
 
-static void decode_operand(Decode *s, int *rd, word_t *src1, word_t *src2, word_t *imm, int type) {
+static void decode_operand(Decode *s, int *rd, word_t *src1 ,word_t *src2, word_t *imm, word_t *csr, int type) {
   uint32_t i = s->isa.inst;
   int rs1 = BITS(i, 19, 15);
   int rs2 = BITS(i, 24, 20);
@@ -55,6 +78,8 @@ static void decode_operand(Decode *s, int *rd, word_t *src1, word_t *src2, word_
     case TYPE_B: src1R(); src2R(); immB(); break;
     case TYPE_J:                   immJ(); break;
     case TYPE_N: break;
+	case TYPE_CSR : src1R();       immCSR();break;
+
     default: panic("unsupported type = %d", type);
   }
 }
@@ -65,8 +90,8 @@ static int decode_exec(Decode *s) {
 #define INSTPAT_INST(s) ((s)->isa.inst)
 #define INSTPAT_MATCH(s, name, type, ... /* execute body */ ) { \
   int rd = 0; \
-  word_t src1 = 0, src2 = 0, imm = 0; \
-  decode_operand(s, &rd, &src1, &src2, &imm, concat(TYPE_, type)); \
+  word_t src1 = 0, src2 = 0, imm = 0,csr=0; \
+  decode_operand(s, &rd, &src1, &src2, &imm,&csr ,concat(TYPE_, type)); \
   __VA_ARGS__ ; \
 }
 
@@ -102,9 +127,13 @@ static int decode_exec(Decode *s) {
   INSTPAT("0100000 ????? ????? 101 ????? 00100 11", srai    , I, R(rd) = ((int32_t)src1 >> ((int32_t)(imm & 0x1f))));
 
   INSTPAT("??????? ????? ????? 111 ????? 00100 11", and    , I, R(rd) = (src1 & imm ));
-
-
   INSTPAT("??????? ????? ????? 000 ????? 11001 11", jalr    , I, R(rd)=s->pc + 4; s->dnpc = (src1 + imm)&~1);
+
+  //csr
+  INSTPAT("??????? ????? ????? 001 ????? 11100 11",  csrrw  , CSR, R(rd) = *CSRs(csr);*CSRs(csr) = src1);
+  INSTPAT("??????? ????? ????? 010 ????? 11100 11",  csrrs  , CSR, R(rd) = *CSRs(csr);*CSRs(csr) =  *CSRs(csr) | src1);
+
+
 
   INSTPAT("??????? ????? ????? 000 ????? 01000 11", sb     , S, Mw(src1 + imm, 1, src2));
   INSTPAT("??????? ????? ????? 010 ????? 01000 11", sw     , S, Mw(src1 + imm, 4, src2));//将 x[rs2]的低位 4 个字节存入内存地址 x[rs1]+sign-extend(offset)。
@@ -138,6 +167,8 @@ static int decode_exec(Decode *s) {
 
   INSTPAT("??????? ????? ????? ??? ????? 11011 11", jal    , J, R(rd)= s->pc+4;s->dnpc = s->pc + imm);
   INSTPAT("0000000 00001 00000 000 00000 11100 11", ebreak , N, NEMUTRAP(s->pc, R(10))); // R(10) is $a0
+  INSTPAT("0000000 00000 00000 000 00000 11100 11", ecall , N, s->dnpc = isa_raise_intr( 11 , s->pc));
+  INSTPAT("0011000 00010 00000 000 00000 11100 11", mret , N, s->dnpc = isa_raise_mret()); 
   INSTPAT("??????? ????? ????? ??? ????? ????? ??", inv    , N, INV(s->pc));
   INSTPAT_END();
 

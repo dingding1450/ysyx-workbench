@@ -40,21 +40,21 @@ void step_and_dump_wave(){
   top->eval();//核心操作：执行硬件模块的组合逻辑和时序逻辑计算
   //eval()`就是让硬件模型根据当前的输入信号，计算出所有内部信号和输出信号的值
   contextp->timeInc(1);
-  tfp->dump(contextp->time());//函数将当前仿真时间点的所有信号值写入波形文件
+  //tfp->dump(contextp->time());//函数将当前仿真时间点的所有信号值写入波形文件
   // 这样我们就可以在仿真后通过波形查看器（如GTKWave）查看信号的变化。
 }
 void sim_init(){
   contextp = new VerilatedContext;
-  tfp = new VerilatedVcdC;
+  //tfp = new VerilatedVcdC;
   top = new Vtop;
-  contextp->traceEverOn(true);
-  top->trace(tfp, 0);
-  tfp->open("dump.vcd");
+//   contextp->traceEverOn(true);
+//   top->trace(tfp, 0);
+  //tfp->open("dump.vcd"); 目前因为要跑程序，波形文件太大了，因此想取消掉自己的生成波形文件
 }
 
 void sim_exit(){
   step_and_dump_wave();
-  tfp->close();
+  //tfp->close();
 }
 
 // //实现那个扫描内存
@@ -71,7 +71,7 @@ void sim_exit(){
 // 		   }
 //           for(int j = 0;j<count;j++){
 // 			top->rom_data_id = pmem_read(0x80000000+j*4);
-// 			printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc+j*4,top->rom_data_id); 
+// 			printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc+j*4,top->rom_data_id);
 // 		  }
 // 		}else{
 
@@ -115,10 +115,10 @@ void (*ref_difftest_exec)(uint64_t n) = NULL;
 
 typedef struct{
    //uint32_t pc;
-   uint32_t gpr[32]; 
+   uint32_t gpr[32];
    int32_t pc;
 }cpu_state;
- 
+
 static cpu_state cpu_npc;
 //我在搞个dpi-c调用pc的值
 static svScope pc_scope;//把得到的位置存储在我的位置
@@ -137,11 +137,11 @@ void sync_npc_cpu() {
     for(int i = 0; i < 32; i++){
        cpu_npc.gpr[i] = gpr(i);
     }
-    //cpu_npc.pc = top->rom_pc;
+
 	svSetScope(pc_scope);
 	cpu_npc.pc = get_pc();
 
-	//printf("[C] cpu_npc.pc = 0x%08x\n", get_pc());
+
 }
 void init_difftest(const char *ref_so_file){
 	void *handle;
@@ -183,22 +183,21 @@ void difftest_step(){
 	  npc_single_cycle();//跑npc这样的换也不会造成nemu多跑了一拍
 	  sync_npc_cpu();//再次进行
 
-    //   printf("npc_pc = 0x%08x\n",cpu_npc.pc);
+
 
 	cpu_state nemu_npc;
 	ref_difftest_regcpy(&nemu_npc,true);//nemu->npc
-	//  printf("nemu_pc = 0x%08x\n",nemu_npc.pc);
-	//  printf("npc_pc_2 = 0x%08x\n",cpu_npc.pc);
-    	
+
+
 	for(int i =0;i<32;i++){
-			svSetScope(gpr_scope); 
+			svSetScope(gpr_scope);
 		if(cpu_npc.gpr[i] != nemu_npc.gpr[i]){
 			printf("差分测试 寄存器error\n NPC= 0x%08x\n, NEMU = 0x%08x\n",cpu_npc.gpr[i],nemu_npc.gpr[i]);
 			exit(1);
 		}
 		if(cpu_npc.pc !=nemu_npc.pc){
-			printf("差分测试:%d PC值error\n NPC_PC= 0x%08x\n, NEMU_PC = 0x%08x\n",i+1,cpu_npc.pc,nemu_npc.pc);
-			//exit(1);
+			printf("差分测试:%d PC值error\n NPC_PC= 0x%08x\n NEMU_PC = 0x%08x\n",i+1,cpu_npc.pc,nemu_npc.pc);
+			exit(1);
 			//continue;
 		}
 	}
@@ -206,13 +205,17 @@ void difftest_step(){
 
 
 void c_run(){
-	   while(1){
-       difftest_step();
-	   //top->rom_data_id= pmem_read( top->rom_pc);ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id); step_and_dump_wave();
-    //    top->clk = 1; step_and_dump_wave();
-    //    top->clk = 0; step_and_dump_wave();
+	   for(int i = 0;i<10000;i++){
+      // difftest_step();
+	//     char buf[120];
+	// 	uint32_t inst_val = pmem_read(top->rom_pc);
+	//     disassemble(buf,sizeof(buf), top->rom_pc, (uint8_t *)& inst_val , 4);
+	//    // printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t 反汇编的结果：%s\n",top->rom_pc,inst_val,buf);
+	//    //top->rom_data_id= pmem_read( top->rom_pc);ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id); step_and_dump_wave();
+       top->clk = 1; step_and_dump_wave();
+       top->clk = 0; step_and_dump_wave();
 
-	
+
 }
 }
 
@@ -227,10 +230,10 @@ int main(int argc,char *argv[]) {
        return 1;
    }
 
-  
+
    long img_size = load_img(argv[1]);//获取大小
 
-    ftrace_load_elf(argv[2]); 
+    ftrace_load_elf(argv[2]);
 	printf("[load_img] loaded  bytes from %s\n",argv[1]);
    //init_dpi_scope();
    sim_init();
@@ -238,15 +241,15 @@ int main(int argc,char *argv[]) {
    init_dpi_scope();
    init_dpi_scope_pc() ;
 
-   init_difftest("/home/ding/ysyx-workbench/nemu/build/riscv32-nemu-interpreter-so");
-   ref_difftest_memcpy(0x80000000,guest_to_host(0x80000000),img_size,false);//npc->nemu
-   ref_difftest_regcpy(&cpu_npc ,false);
-   
+//    init_difftest("/home/ding/ysyx-workbench/nemu/build/riscv32-nemu-interpreter-so");
+//    ref_difftest_memcpy(0x80000000,guest_to_host(0x80000000),img_size,false);//npc->nemu
+//    ref_difftest_regcpy(&cpu_npc ,false);
+
    //top->rom_pc = 0x80000000;
    top->rst = 1;
     printf("1:[DPI] Illegal read @ 0x%08x\n", top->rom_pc);
    top->clk = 0; step_and_dump_wave(); // 先打一拍低电平
-   top->clk = 1;step_and_dump_wave(); //上升沿 
+   top->clk = 1;step_and_dump_wave(); //上升沿
    printf("2:[DPI] Illegal read @ 0x%08x\n", top->rom_pc);
    top->rst = 0; // 取消复位
 
@@ -260,11 +263,11 @@ int main(int argc,char *argv[]) {
 
    //开始进行
   char str[10] ;
-  printf("请输入你是要的运行模式NPC="); 
+  printf("请输入你是要的运行模式NPC=");
   if(scanf("%9s",str) != 1){
 	printf("在114行scanf没有返回值,报错");
   }
-  
+
   if(strcmp(str,"si") == 0){
   while(1){
 	int i = 0;
@@ -283,15 +286,15 @@ int main(int argc,char *argv[]) {
 
 	    char buf[120];
 		uint32_t inst_val = pmem_read(top->rom_pc);
-	    disassemble(buf,sizeof(buf), top->rom_pc, (uint8_t *)& inst_val , 4); 
-	    printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t 反汇编的结果：%s\n",top->rom_pc,inst_val,buf);	
+	    disassemble(buf,sizeof(buf), top->rom_pc, (uint8_t *)& inst_val , 4);
+	    printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t 反汇编的结果：%s\n",top->rom_pc,inst_val,buf);
 		//ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id);
 
        top->clk = 1; step_and_dump_wave();
        top->clk = 0; step_and_dump_wave();
 
       // printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc,top->rom_data_id);
-	   	 
+
 	}else{
 		printf("Please input again\n");
 		//清空缓存区
@@ -300,12 +303,12 @@ int main(int argc,char *argv[]) {
         //不停地使用getchar()获取缓冲中字符，直到获取的c是“\n”或文件结尾符EOF为止
 		}
 
-	
+
   }
   }else{
 	  printf("NPC进行全部运行模式\n");
       c_run();
- 
+
 
   sim_exit();
 }

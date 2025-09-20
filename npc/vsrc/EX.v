@@ -81,7 +81,7 @@ assign wdata_i = lw  ? lw_data_result:
 				 lb  ? lb_data_result :
 				 lbu ? lbu_data_result :
                  jal ? link_i:
-                 add ? rs1_i  + rs2_i:
+                 add ? rs1_i  + rs2_i :
 				 sub ? rs1_i - rs2_i:
 				 sltiu ? sltu_ex:	
 				 srai ?  srai_res :

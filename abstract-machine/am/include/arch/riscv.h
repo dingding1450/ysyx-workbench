@@ -9,8 +9,12 @@
 
 struct Context {
   // TODO: fix the order of these members to match trap.S
-  uintptr_t mepc, mcause, gpr[NR_REGS], mstatus;
-  void *pdir;
+  uintptr_t  gpr[NR_REGS]; // 通用寄存器
+  uintptr_t  mcause;       // 异常原因
+  uintptr_t  mstatus;      // 状态寄存器
+  uintptr_t  mepc;         // 异常时的 PC
+  //uintptr_t mepc, mcause, gpr[NR_REGS], mstatus;
+  void *pdir;              // 页表指针（可选，用于虚拟内存）
 };
 
 #ifdef __riscv_e

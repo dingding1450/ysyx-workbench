@@ -45,8 +45,9 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
       while (*s) {
         *p++ = *s++;
       }break;
-    } 
+    }
     case 'd': {
+
       int num = va_arg(ap, int);
       int neg = 0;
       if (num < 0) {
@@ -76,15 +77,29 @@ int vsprintf(char *out, const char *fmt, va_list ap) {
       break;
     }
     case 'c': {
+
       char ch = (char)va_arg(ap, int); // 注意: va_arg 取 char 要用 int
       *p++ = ch;
       break;
     }
+	case 'u': {  // 无符号十进制
+
+    unsigned int num = va_arg(ap, unsigned int);
+    char buf[32]; int n = 0;
+    do { buf[n++] = (char)('0' + (num % 10)); num /= 10; } while (num);
+    int pad = width - n;
+     while (pad-- > 0) *p++ = zero_pad ? '0' : ' ';
+    while (n--) *p++ = buf[n];
+    break;
+   }
+
     default: {
-      //   *p++ = '%';
-        *p++ = *fmt;
-      //    break
-	//   *p++ = '1';
+
+        // *p++ = '%';
+        // *p++ = *fmt;
+        //   break;
+		*p++ = '%';
+      if (*fmt) *p++ = *fmt;
       break;
     }
     }
@@ -104,47 +119,7 @@ int sprintf(char *out, const char *fmt, ...) {
   int len = vsprintf(out, fmt, ap);
   va_end(ap);
   return len;
-  //       va_list ap;
-  //       va_start(ap, fmt);
-  //       char *p = out;
-  //      for(; *fmt != '\0';fmt++){
-  //          if(*fmt != '%'){
-  //             *out++ = *fmt;//前进一个
-  //             continue;
-  //          }else{
-  //            fmt++;
-  //            switch (*fmt) {
-  //            case 's':
-  //               char* s = va_arg(ap,char*);
-  //               while(*s){
-  //                 *out++ = *s++;
-  //               }
 
-  //              break;
-  //           case 'd':
-  //              int num = va_arg(ap,int);
-  //              char num_str[128];
-  //              char *str = num_str;
-  //              do{
-  //                 *str++ = num%10 + '0';
-  //                 num = num/10;
-
-  //              }while(num>0);
-
-  //              while(str>num_str){
-  //                 *out++ = *--str;
-  //              }
-  //              break;
-  //             default:
-  //                 break;
-  //            }
-  //          }
-  //       // return (out-p);
-  //      }
-  //      *out = '\0';
-  //      va_end(ap);
-  //   return out - p;
-  //   //panic("Not implemented");
 }
 
 int snprintf(char *out, size_t n, const char *fmt, ...) {
@@ -156,3 +131,6 @@ int vsnprintf(char *out, size_t n, const char *fmt, va_list ap) {
 }
 
 #endif
+
+
+
