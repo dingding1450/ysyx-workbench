@@ -205,7 +205,7 @@ void difftest_step(){
 
 
 void c_run(){
-	   for(int i = 0;i<10000;i++){
+	   while(1){
       // difftest_step();
 	//     char buf[120];
 	// 	uint32_t inst_val = pmem_read(top->rom_pc);

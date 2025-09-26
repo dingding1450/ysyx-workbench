@@ -14,20 +14,37 @@ module top(
     output wire ce_id
 );
 
+wire trap_req = ecall_id;
+wire ret_req  = mret_id;
+
+wire [31:0] sys_target =
+  trap_req ? csr_mtvec :
+  ret_req  ? csr_mepc  :
+             jump_target_o;
+
+wire sys_jump_en = trap_req | ret_req | jump_en_id;
 
 //第一个模块例化关于pc
 wire [31:0] pc;
 wire [31:0] jump_target_o;
 wire jump_en_id;
-pc u_pc(
-    .clk(clk),
-    .rst(rst),
-    .addr_pc(pc),
-    .we_pc(ce_id),
-	.jump_en(jump_en_id),
-    .jump_target(jump_target_o)
+// pc u_pc(
+//     .clk(clk),
+//     .rst(rst),
+//     .addr_pc(pc),
+//     .we_pc(ce_id),
+// 	.jump_en(jump_en_id),
+//     .jump_target(jump_target_o)
 
      
+// );
+
+// 改 pc 的例化：用仲裁后的信号喂进去
+pc u_pc(
+  .clk(clk), .rst(rst),
+  .addr_pc(pc), .we_pc(ce_id),
+  .jump_en(sys_jump_en),
+  .jump_target(sys_target)
 );
 assign rom_pc = pc;
 
@@ -68,6 +85,11 @@ wire [31:0] lhu;
 wire [31:0] lb;
 wire [31:0] lbu;
 
+wire        csr_en_id, csrrw_id, csrrs_id, rs1_is_x0_o;
+wire [11:0] csr_addr_id_o;
+wire        ecall_id, mret_id;
+
+
 ID u_ID(
     .clk(clk),
     .inst_id(IF_inst),
@@ -88,8 +110,73 @@ ID u_ID(
 	.lhu_data_to_ex(lhu),
 	.lb_data_to_ex(lb),
 	.lbu_data_to_ex(lbu),
-	.link_id_o(link_id_singal)
+	.link_id_o(link_id_singal),
+	.csr_en_id(csr_en_id),
+  .csrrw_id(csrrw_id),
+  .csrrs_id(csrrs_id),
+  .csr_addr_id_o(csr_addr_id_o),
+  .rs1_is_x0_o(rs1_is_x0_o),
+  .ecall_id(ecall_id),
+  .mret_id(mret_id)
 );
+
+// ---- Minimal CSR set ----
+reg [31:0] csr_mstatus, csr_mtvec, csr_mepc, csr_mcause;
+
+// 读旧值（组合）
+wire [31:0] csr_rdata =
+  (csr_addr_id_o == 12'h300) ? csr_mstatus :
+  (csr_addr_id_o == 12'h305) ? csr_mtvec   :
+  (csr_addr_id_o == 12'h341) ? csr_mepc    :
+  (csr_addr_id_o == 12'h342) ? csr_mcause  :
+                               32'h0;
+
+// 写（时序）
+always @(posedge clk) begin
+  if (rst) begin
+    csr_mstatus <= 32'h0;
+    csr_mtvec   <= 32'h0;
+    csr_mepc    <= 32'h0;
+    csr_mcause  <= 32'h0;
+  end else begin
+    // CSRRW
+    if (csr_en_id && csrrw_id) begin
+      case (csr_addr_id_o)
+        12'h300: csr_mstatus <= regfile1_data_i;
+        12'h305: csr_mtvec   <= regfile1_data_i;
+        12'h341: csr_mepc    <= regfile1_data_i;
+        12'h342: csr_mcause  <= regfile1_data_i;
+		  default: /* 其它未实现CSR返回默认值 */ ;
+      endcase
+    end
+    // CSRRS（rs1=x0 只读）
+    if (csr_en_id && csrrs_id && !rs1_is_x0_o) begin
+      case (csr_addr_id_o)
+        12'h300: csr_mstatus <= csr_mstatus | regfile1_data_i;
+        12'h305: csr_mtvec   <= csr_mtvec   | regfile1_data_i;
+        12'h341: csr_mepc    <= csr_mepc    | regfile1_data_i;
+        12'h342: csr_mcause  <= csr_mcause  | regfile1_data_i;
+		  default: /* 其它未实现CSR返回默认值 */ ;
+      endcase
+    end
+
+    // ECALL：设置 cause/epc 与最小 mstatus 变化
+    if (ecall_id) begin
+      csr_mcause <= 32'd11;       // M-mode ecall
+      csr_mepc   <= IF_pc;        // ★ 不要 +4；AM 会在 C 里加
+      csr_mstatus[7]     <= csr_mstatus[3]; // MPIE <- MIE
+      csr_mstatus[3]     <= 1'b0;           // MIE  <- 0
+      csr_mstatus[12:11] <= 2'b11;          // MPP  <- M
+    end
+
+    // MRET：最小 mstatus 变化
+    if (mret_id) begin
+      csr_mstatus[3]     <= csr_mstatus[7]; // MIE  <- MPIE
+      csr_mstatus[7]     <= 1'b1;           // MPIE <- 1
+      csr_mstatus[12:11] <= 2'b00;          // MPP  <- U（也可保持 M）
+    end
+  end
+end
 
 //关于执行的模块
 //wire [31:0] link_i_o;
@@ -108,7 +195,10 @@ EX u_EX(
 	.lhu_data_result(lhu),
 	.lb_data_result(lb),
 	.lbu_data_result(lbu),
-	.alu_op_i(alu_op_io)
+	.alu_op_i(alu_op_io),
+	// +++ 新增 +++
+  .csr_en_i(csr_en_id),
+  .csr_rdata_i(csr_rdata)
 
 );
 

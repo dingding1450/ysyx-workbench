@@ -38,7 +38,15 @@ module ID(
  output wire  [4:0] regfile1_addr_o,
  output wire  [4:0] regfile2_addr_o,
   
-  output wire [31:0] link_id_o
+  output wire [31:0] link_id_o,
+
+  output wire        csr_en_id,
+output wire        csrrw_id,
+output wire        csrrs_id,
+output wire [11:0] csr_addr_id_o,
+output wire        rs1_is_x0_o,
+output wire        ecall_id,
+output wire        mret_id
 );
 
 wire     src2_is_imm;
@@ -388,6 +396,25 @@ assign inst_sll = op_6_0_d[7'h33] & funct3_op_14_12_d[3'h1] & op_25_31_d[7'h0];
 wire inst_slli;
 assign inst_slli = op_6_0_d[7'h13] & funct3_op_14_12_d[3'h1] & op_25_31_d[7'h0];
 
+
+
+// SYSTEM
+wire inst_system = (op_6_0 == 7'h73);
+
+// CSR
+wire inst_csrrw = inst_system & (funct3_op_14_12 == 3'b001);
+wire inst_csrrs = inst_system & (funct3_op_14_12 == 3'b010);
+wire [11:0] csr_addr_id = inst_id[31:20];
+wire rs1_is_x0_id = (rs1 == 5'd0);
+
+// ECALL / MRET
+wire inst_ecall = inst_system & (funct3_op_14_12 == 3'b000) & (inst_id[31:20] == 12'h000);
+wire inst_mret  = inst_system & (funct3_op_14_12 == 3'b000) & (inst_id[31:20] == 12'h302);
+
+// 导出控制
+assign csr_en_id = inst_csrrw | inst_csrrs;
+
+
 //判断rs1_id
 assign rs1_id  =inst_auipc ? pc_id: 
                 inst_lui   ? 0    :
@@ -426,7 +453,7 @@ assign rs2_id = inst_addi  ?  imm_sext :
   //插播一条测试
   wire rd_is_x0;
   assign rd_is_x0 = (rd == 5'd0);
-  assign wreg_id =( inst_addi | inst_lbu | inst_lb | inst_slt |inst_lhu | inst_lh | inst_slti |inst_sltu | inst_srl | inst_srli | inst_sra | inst_slli | inst_sll | inst_andi | inst_ori | inst_xori | inst_or | inst_xor | inst_and  | inst_auipc | inst_lui | inst_jal | inst_jalr | inst_lw | inst_sub | inst_sltiu | inst_srai | inst_add) & ~rd_is_x0;
+  assign wreg_id =( inst_addi | inst_lbu | inst_lb | inst_slt |inst_lhu | inst_lh | inst_slti |inst_sltu | inst_srl | inst_srli | inst_sra | inst_slli | inst_sll | inst_andi | inst_ori | inst_xori | inst_or | inst_xor | inst_and  | inst_auipc | inst_lui | inst_jal | inst_jalr | inst_lw | inst_sub | inst_sltiu | inst_srai | inst_add | csr_en_id) & ~rd_is_x0  & ~rd_is_x0 & ~inst_ecall & ~inst_mret;
 
   wire [31:0] link_id;
   assign link_id = pc_id + 4;
@@ -437,6 +464,15 @@ assign rs2_id = inst_addi  ?  imm_sext :
 assign wd_id = rd;
 assign jump_en_id = jump_en_d;
 assign jump_target_o = jump_target_id;
+// +++ 在模块末尾连线 +++
+assign csrrw_id       = inst_csrrw;
+assign csrrs_id       = inst_csrrs;
+assign csr_addr_id_o  = csr_addr_id;
+assign rs1_is_x0_o    = rs1_is_x0_id;
+assign csr_en_id      = inst_csrrw | inst_csrrs;
+
+assign ecall_id       = inst_ecall;
+assign mret_id        = inst_mret;
 
 
 

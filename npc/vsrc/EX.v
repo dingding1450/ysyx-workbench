@@ -11,6 +11,9 @@ module EX(
    input wire [31:0] lb_data_result,
    input wire [31:0] lbu_data_result,
    output wire [31:0] wdata_i,
+   input wire        csr_en_i,
+   input wire [31:0] csr_rdata_i,
+
    output wire [4:0] wd_o_i
   
  
@@ -75,7 +78,8 @@ wire [31:0] slt_ex;
 wire signed [31:0] rs2_s = rs2_i;
 assign slt_ex = (rs1_s < rs2_s) ? 32'd1 : 32'd0;
 
-assign wdata_i = lw  ? lw_data_result:
+assign wdata_i = csr_en_i ? csr_rdata_i :
+                 lw  ? lw_data_result:
                  lh  ? lh_data_result:
 				 lhu ? lhu_data_result:
 				 lb  ? lb_data_result :
