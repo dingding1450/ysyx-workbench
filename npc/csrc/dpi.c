@@ -140,7 +140,7 @@ extern "C" void pmem_write(int addr,int wdata ,char wmask){
 	  //printf(" pmem_write addr = 0x%08x data=0x%08x mask=%x\n", addr, (uint32_t)wdata, (uint8_t)wmask);
      if (addr == NPC_READ_ADDR) {
         putchar((char)wdata);  // 输出一个字符到终端
-        //fflush(stdout);        // 确保立刻显示
+        fflush(stdout);        // 确保立刻显示
         return;
    }
     uint8_t *p = guest_to_host(addr & ~0x3u);

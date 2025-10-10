@@ -5,6 +5,7 @@
 #include "Vtop__Dpi.h"
 #include "svdpi.h"
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include "disasm.h"
 #include "ftrace/ftrace.h"
@@ -218,8 +219,40 @@ void c_run(){
 
 }
 }
+void c_run_1(){//再度摘开
+        char buf[120];
+		uint32_t inst_val = pmem_read(top->rom_pc);
+	    disassemble(buf,sizeof(buf), top->rom_pc, (uint8_t *)& inst_val , 4);
+	    printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t 反汇编的结果：%s\n",top->rom_pc,inst_val,buf);
+		//ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id);
+
+       top->clk = 1; step_and_dump_wave();
+       top->clk = 0; step_and_dump_wave();
+}
 
 
+void strcmp_si_1(){//把这个原先单独运行的摘开，进行解耦
+		//difftest_step();
+		printf("是否打印寄存器的值：");
+		int j = 0;
+		if(scanf("%d",&j) == 1 && j == 2){
+			isa_display();
+		}
+       //top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
+       c_run_1();
+      // printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc,top->rom_data_id);
+
+}
+void c_memcopy(){
+	int j = 0;
+    uint32_t rom_memcopy_data_id = 0;
+    printf("扫描内存的数字:");
+	scanf("%d",&j);
+	for(int n = 0;n<j;n++){
+		rom_memcopy_data_id = pmem_read(0x80000000+j*4);
+		printf("rom_pc = 0x%08x\t inst_id = 0x%08x\t\n",top->rom_pc+j*4,rom_memcopy_data_id);
+	}
+}
 
 int main(int argc,char *argv[]) {
 
@@ -262,39 +295,27 @@ int main(int argc,char *argv[]) {
    //memcopy();//这个是内存
 
    //开始进行
+   while(1){
   char str[10] ;
-  printf("请输入你是要的运行模式NPC=");
+  printf("***请输入你是要的运行模式***(NPC)----->");
   if(scanf("%9s",str) != 1){
 	printf("在114行scanf没有返回值,报错");
   }
 
   if(strcmp(str,"si") == 0){
-  while(1){
+//   while(1){
 	int i = 0;
 	printf("请输入数字= ");
-	if(scanf("%d",&i) != 1){
-       printf("在单步执行后sacnf的返回值出现错误");
-	}
+	// if(scanf("%d",&i) != 1){
+    //    printf("在单步执行后sacnf的返回值出现错误");
+	// }
+	scanf("%d",&i);
 	if(i == 1){
-		//difftest_step();
-		printf("是否打印寄存器的值：");
-		int j = 0;
-		if(scanf("%d",&j) == 1 && j == 2){
-			isa_display();
-		}
-       //top->rom_data_id= pmem_read( top->rom_pc);step_and_dump_wave();
-
-	    char buf[120];
-		uint32_t inst_val = pmem_read(top->rom_pc);
-	    disassemble(buf,sizeof(buf), top->rom_pc, (uint8_t *)& inst_val , 4);
-	    printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t 反汇编的结果：%s\n",top->rom_pc,inst_val,buf);
-		//ftrace_check(top->rom_pc, top->rom_pc + 4, top->rom_data_id);
-
-       top->clk = 1; step_and_dump_wave();
-       top->clk = 0; step_and_dump_wave();
-
-      // printf("rom_pc = 0x%08x\t   inst_id = 0x%08x\t\n",top->rom_pc,top->rom_data_id);
-
+      strcmp_si_1();
+	}else if(i>0){
+	  for(int n = 0;n<i;n++){
+		c_run_1();
+	  }
 	}else{
 		printf("Please input again\n");
 		//清空缓存区
@@ -303,9 +324,23 @@ int main(int argc,char *argv[]) {
         //不停地使用getchar()获取缓冲中字符，直到获取的c是“\n”或文件结尾符EOF为止
 		}
 
+   continue;
+  //}
 
   }
-  }else{
+  if(strcmp(str,"q") == 0){
+	printf("退出NPC程序\n");
+	exit(1);
+  }
+  if(strcmp(str, "disp")==0){
+    isa_display();
+	continue;
+  }
+  if(strcmp(str,"x")==0){
+	c_memcopy();
+	continue;
+  }
+  if(strcmp(str,"c") == 0){
 	  printf("NPC进行全部运行模式\n");
       c_run();
 
@@ -313,7 +348,7 @@ int main(int argc,char *argv[]) {
   sim_exit();
 }
 }
-
+}
 
 
 

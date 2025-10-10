@@ -8,6 +8,10 @@ Context* __am_irq_handle(Context *c) {
   if (user_handler) {
     Event ev = {0};
     switch (c->mcause) {
+	  case 11:
+	              ev.event = EVENT_YIELD;
+		          c->mepc = c->mepc+4;  
+	  break; 
       default: ev.event = EVENT_ERROR; break;
     }
 
@@ -31,7 +35,15 @@ bool cte_init(Context*(*handler)(Event, Context*)) {
 }
 
 Context *kcontext(Area kstack, void (*entry)(void *), void *arg) {
-  return NULL;
+  //return NULL;
+    Context *c = (Context *)(kstack.end - sizeof(Context));   
+	c->mepc = (uintptr_t)entry;
+	c->mstatus =  0x1800;  // MPP=M
+    // x2(sp) 指向该线程自己的空栈顶
+    c->gpr[2] = (uintptr_t)kstack.end;
+   // 不传参：不写 a0（c->gpr[10]），让它保持 0，后续打印就是 '?'
+     c->gpr[10] = (uintptr_t)arg; 
+	return c;
 }
 
 void yield() {
