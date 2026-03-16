@@ -33,7 +33,7 @@ enum {
   TYPE_CSR,
 };
 
-#define src1R() do { *src1 = R(rs1); } while (0)
+#define src1R() do { *src1 = R(rs1); } while (0)//取得对应寄存器的值
 #define src2R() do { *src2 = R(rs2); } while (0)
 #define immI() do { *imm = SEXT(BITS(i, 31, 20), 12); } while(0)
 #define immU() do { *imm = SEXT(BITS(i, 31, 12), 20) << 12; } while(0)
@@ -67,7 +67,7 @@ static word_t *CSRs(uint32_t addr){
 
 static void decode_operand(Decode *s, int *rd, word_t *src1 ,word_t *src2, word_t *imm, word_t *csr, int type) {
   uint32_t i = s->isa.inst;
-  int rs1 = BITS(i, 19, 15);
+  int rs1 = BITS(i, 19, 15);//这个取出的只是编号，真正的值是在他对应的编号的寄存器中
   int rs2 = BITS(i, 24, 20);
   *rd     = BITS(i, 11, 7);
   switch (type) {
@@ -85,7 +85,7 @@ static void decode_operand(Decode *s, int *rd, word_t *src1 ,word_t *src2, word_
 }
 
 static int decode_exec(Decode *s) {
-  s->dnpc = s->snpc;
+  s->dnpc = s->snpc;//正常来说的话，如果没有跳转的指令的话，s->dnpc的位置就是顺序执行的s->snpc的地址
 
 #define INSTPAT_INST(s) ((s)->isa.inst)
 #define INSTPAT_MATCH(s, name, type, ... /* execute body */ ) { \
@@ -178,6 +178,6 @@ static int decode_exec(Decode *s) {
 }
 // 执行一条指令（取指 -> 译码执行）
 int isa_exec_once(Decode *s) {
-  s->isa.inst = inst_fetch(&s->snpc, 4);// 取指令
+  s->isa.inst = inst_fetch(&s->snpc, 4);// 取指令,传值引用的在后面的过程中s->snpc是在发生变化的
   return decode_exec(s);// 译码
 }

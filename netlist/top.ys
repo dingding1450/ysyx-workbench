@@ -1,0 +1,9 @@
+read_verilog -sv -formal -overwrite {workspace}/npc/vsrc/pc.v
+read_verilog -sv -formal -overwrite {workspace}/npc/vsrc/rom_IF_ID.v
+read_verilog -sv -formal -overwrite {workspace}/npc/vsrc/ID.v
+read_verilog -sv -formal -overwrite {workspace}/npc/vsrc/tools.v
+read_verilog -sv -formal -overwrite {workspace}/npc/vsrc/EX.v
+read_verilog -sv -formal -overwrite {workspace}/npc/vsrc/regfile.v
+read_verilog -sv -formal -overwrite {workspace}/npc/vsrc/top.v
+design -reset-vlog; proc;
+write_json {workspace}/netlist/top.json

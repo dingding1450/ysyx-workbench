@@ -1,0 +1,21 @@
+[core]
+	repositoryformatversion = 0
+	filemode = true
+	bare = false
+	logallrefupdates = true
+[remote "origin"]
+	url = git@github.com:OSCPU/ysyx-workbench.git
+	fetch = +refs/heads/*:refs/remotes/origin/*
+[branch "master"]
+	remote = new-origin
+	merge = refs/heads/master
+	vscode-merge-base = origin/master
+[branch "tracer-ysyx"]
+	vscode-merge-base = origin/master
+[branch "pa0"]
+	vscode-merge-base = origin/master
+	remote = new-origin
+	merge = refs/heads/pa0
+[remote "new-origin"]
+	url = https://github.com/dingding1450/dingnemu.git
+	fetch = +refs/heads/*:refs/remotes/new-origin/*
